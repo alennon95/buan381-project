@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selecting a Predictive Model: County Life Expectancy and Student Dropout</title>
+<style>
+:root {
+  color-scheme: dark;
+  --nav-h: 52px;            /* sticky menu height: used by the sticky live benchmark and by anchor scrolling */
+  /* dark analytics theme: every colour below is a token, so @media print can swap the set */
+  --bg: #0B1117;            /* canvas */
+  --card: #131C26;          /* elevated cards and panels */
+  --surface-2: #18232F;     /* table headers, code, inputs, inner boxes */
+  --line: #263445;          /* 1px borders */
+  --line-strong: #3A4A5E;   /* input borders, dividers that must show */
+  --ink: #E6EDF3;           /* primary text: 14.6:1 on the card */
+  --muted: #9FB0C2;         /* secondary text: 7.8:1 on the card */
+  --panel: var(--card);
+  --accent: #14B8A6;        /* active nav, selected benchmark, buttons: 6.9:1 on the card */
+  --accent-tint: rgba(20, 184, 166, 0.14);
+  --on-accent: #0B1117;     /* text on teal or amber fills */
+  --warn: #F59E0B;          /* Try this, out-of-range and divergence warnings: 8.0:1 on the card */
+  --warn-tint: rgba(245, 158, 11, 0.14);
+  --bad: #EE7733;           /* errors, overshooting (vermilion family, text-safe 6.0:1; never paired with green) */
+  --bad-tint: rgba(213, 94, 0, 0.16);
+  --ok: #56B4E9;            /* 'went down' / converged: sky blue, not green */
+  --coral: #E69F00;         /* second class colour, paired with teal */
+  --select: rgba(20, 184, 166, 0.14);
+  --train: #56B4E9;         /* project guide: training = blue (sky blue), holdout = red (vermilion) */
+  --hold: #D55E00;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 12px); }
+body {
+  margin: 0; color: var(--ink); background: var(--card);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+header.site {
+  padding: 28px 20px 20px; border-bottom: 1px solid var(--line);
+  max-width: 1100px; margin: 0 auto;
+}
+header.site .course { color: var(--muted); font-size: 14px; letter-spacing: .02em; }
+header.site h1 { margin: 6px 0 4px; font-size: 30px; line-height: 1.2; }
+header.site .byline { color: var(--muted); font-size: 15px; }
+
+nav.parts {
+  position: sticky; top: 0; z-index: 10; background: var(--card);
+  border-bottom: 1px solid var(--line); height: var(--nav-h);
+}
+nav.parts ol {
+  list-style: none; margin: 0 auto; padding: 0 12px; max-width: 1100px; height: 100%;
+  display: flex; gap: 4px; align-items: center; overflow-x: auto; white-space: nowrap;
+}
+nav.parts a {
+  display: inline-block; padding: 6px 7px; border-radius: 6px;
+  color: var(--ink); text-decoration: none; font-size: 13px;
+}
+nav.parts a:hover, nav.parts a:focus-visible { background: var(--panel); }
+nav.parts a.task-r { border-bottom: 3px solid var(--train); }
+nav.parts a.task-c { border-bottom: 3px solid var(--accent); }
+
+main { max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
+section.part { padding: 36px 0 20px; border-bottom: 1px solid var(--line); }
+section.part > h2 { font-size: 24px; margin: 0 0 4px; }
+section.part > .task-label { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+p.explain { max-width: 760px; }
+p.placeholder { color: var(--muted); font-style: italic; }
+
+/* Panels: controls on the left, figure on the right */
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; margin: 18px 0;
+}
+.panel h3 { margin: 0 0 10px; font-size: 18px; }
+.panel-body { display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
+.controls { display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.controls label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.controls label.inline { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.controls input[type=number], .controls select {
+  font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card);
+}
+.controls input[type=range] { width: 100%; }
+button {
+  font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--on-accent); cursor: pointer;
+}
+button.secondary { background: var(--card); color: var(--accent); }
+.controls button:focus-visible, .controls input:focus-visible, .controls select:focus-visible,
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+a.restore { font-size: 13px; color: var(--accent); }
+.figure { min-width: 0; }
+.svgbox svg { width: 100%; height: auto; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.legend svg { display: inline-block; flex: none; }
+figcaption, .caption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+/* Tables */
+table.data { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--card); }
+table.data th, table.data td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+table.data th { background: var(--surface-2); font-weight: 600; }
+table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data tr.selected td { background: var(--select); font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+
+/* Data card */
+dl.card { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 14px; }
+dl.card dt { font-weight: 600; }
+dl.card dd { margin: 0; }
+
+/* Legend swatches */
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.sw.train { background: var(--train); }
+.sw.hold { background: var(--hold); clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; }
+
+details.code { margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+details.code summary { cursor: pointer; font-weight: 600; }
+details.code pre { overflow: auto; max-height: 560px; font-size: 12.5px; background: var(--panel); padding: 12px; border-radius: 6px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin-top: 6px; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.stats { margin-top: 10px; overflow-x: auto; }
+.filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.filterbar select { font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); }
+.filterbar .caption { flex-basis: 100%; margin: 0; }
+fieldset.method { border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+fieldset.method legend { font-weight: 600; padding: 0 4px; }
+.tooltip { position: absolute; pointer-events: none; background: #1E2A38; color: var(--ink); border: 1px solid var(--line-strong); font-size: 12.5px; line-height: 1.35;
+  padding: 5px 8px; border-radius: 6px; max-width: 320px; box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 5; white-space: normal; }
+.two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.subhead { margin: 0 0 4px; font-weight: 600; font-size: 14px; }
+.svgbox.narrow svg { max-width: 760px; }
+.label { font-weight: 600; }
+.muted { color: var(--muted); }
+.warn { color: var(--bad); }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; background: var(--accent); color: var(--on-accent); border-radius: 10px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; }
+.badge.alt { background: #94A3B8; }
+table.data tr.opt td { background: var(--surface-2); }
+table.candidates td.eq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; min-width: 260px; }
+ul.tree { font-size: 13.5px; padding-left: 18px; }
+ul.tree ul { padding-left: 22px; border-left: 1px dashed var(--line-strong); margin: 2px 0; }
+ul.tree li { margin: 2px 0; }
+ul.tree li.leaf { list-style: '→ '; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.curve-pick { align-items: flex-start !important; }
+.curve-pick .errs { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+table.cm td.good { background: var(--accent-tint); } table.cm td.bad { background: var(--bad-tint); }
+table.cm th { background: var(--surface-2); }
+.svgbox.roc svg { max-width: 500px; }
+p.lead { font-size: 17px; max-width: 820px; }
+.formula { font-family: Georgia, 'Times New Roman', serif; background: var(--surface-2); border-left: 3px solid var(--accent); padding: 8px 12px; max-width: 820px; }
+ol.plain, ul.plain { max-width: 820px; } ol.plain li, ul.plain li { margin: 6px 0; }
+section.part > p { max-width: 820px; }
+.explain-box { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.explain-box h4, .own-words h4 { margin: 0 0 8px; font-size: 15px; }
+.explain-box dl { display: grid; grid-template-columns: 190px 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.explain-box dt { font-weight: 600; } .explain-box dd { margin: 0; }
+.own-words { background: var(--warn-tint); border: 1px dashed var(--warn); border-radius: 8px; padding: 12px 16px; margin: 14px 0; max-width: 860px; }
+.experiments { margin-top: 22px; }
+h3.exp-head { font-size: 19px; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+.experiment { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 12px 0; background: var(--card); }
+.experiment h4 { margin: 0 0 6px; font-size: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.chip { font-size: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 2px 9px; }
+button.load { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--accent); background: var(--card); color: var(--accent); cursor: pointer; margin-left: 4px; }
+button.load:hover { background: var(--accent-tint); }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-radius: 4px; padding: 1px 6px; margin-right: 4px; color: var(--on-accent); }
+.tag.do { background: var(--accent); } .tag.check { background: var(--train); } .tag.think { background: #CC79A7; } .tag.gotcha-tag { background: var(--warn); }
+p.prompt { margin: 8px 0 4px; }
+details.solution { margin: 2px 0 8px 0; border-left: 3px solid var(--line-strong); padding-left: 10px; }
+details.solution summary { cursor: pointer; font-size: 13.5px; color: var(--muted); }
+details.solution[open] summary { margin-bottom: 4px; }
+details.solution p { margin: 4px 0; background: var(--surface-2); padding: 8px 10px; border-radius: 6px; }
+p.gotcha { background: var(--warn-tint); border-radius: 6px; padding: 8px 10px; margin: 8px 0 2px; }
+@media (max-width: 760px) { .explain-box dl { grid-template-columns: 1fr; } }
+th .sub { font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.stop-meter { border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); margin: 10px 0; font-size: 14px; }
+.stop-meter.at-best { border-color: var(--accent); background: var(--accent-tint); }
+.stop-meter.keep { border-color: var(--warn); background: var(--warn-tint); }
+.stop-meter.past { border-color: var(--bad); background: var(--bad-tint); }
+.stop-meter .msg { font-weight: 700; margin-bottom: 6px; }
+.meter-tiles { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.meter-tile { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .meter-tile .val { white-space: nowrap; text-align: right; } .meter-tile .val .alt { font-weight: 400; font-size: 12px; color: var(--muted); }
+.meter-tile { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.meter-tile .lab { font-size: 11.5px; color: var(--muted); } .meter-tile .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dn { color: var(--ok); } .up { color: var(--bad); }
+.experiment p.see { margin: 4px 0 0; }
+.experiment details.see { margin-top: 6px; } .experiment details.see summary { cursor: pointer; color: var(--muted); font-size: 13px; } .experiment details.see p { margin: 4px 0 0; }
+input[type=range] { accent-color: var(--accent); height: 24px; cursor: pointer; touch-action: none; }
+input[type=range]::-webkit-slider-thumb { width: 20px; height: 20px; }
+input.range-num { width: 92px; margin-top: 4px; padding: 3px 6px; font: inherit; font-size: 13.5px; border: 1px solid var(--line); border-radius: 6px; }
+.refit-status { font-size: 13px; color: var(--ok); margin: 4px 0; padding: 3px 6px; border-radius: 4px; }
+.refit-status.flash { animation: refitflash 1.8s ease-out; } @keyframes refitflash { 0% { background: var(--accent-tint); } 100% { background: transparent; } }
+.quiz-toggle { display: inline-flex; gap: 8px; align-items: center; margin-top: 10px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; cursor: pointer; }
+body.quiz-on .quiz-toggle { background: var(--warn-tint); border-color: var(--warn); }
+canvas.bowl3d { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: grab; touch-action: none; }
+canvas.bowl3d.dragging { cursor: grabbing; }
+.ps-goal { background: linear-gradient(135deg, var(--accent-tint), var(--accent-tint)); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 6px 0 14px; font-size: 16px; line-height: 1.55; }
+.ps-goal p { margin: 0 0 6px; } .ps-goal mark { background: var(--warn-tint); padding: 0 3px; border-radius: 3px; }
+.ps-formula-simple { font-family: Georgia, 'Times New Roman', serif; font-size: 16.5px; color: var(--ink); margin-top: 8px !important; }
+ol.ps-steps { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1350px) { ol.ps-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+ol.ps-steps label.stack { display: flex; flex-direction: column; gap: 2px; font-size: 13px; margin-top: 6px; } ol.ps-steps select { font: inherit; padding: 3px 6px; }
+.ps-restore-row { text-align: right; margin: -6px 0 8px; font-size: 13px; }
+button.small { font-size: 13px; padding: 4px 10px; margin-top: 6px; }
+ol.ps-steps li { display: flex; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+ol.ps-steps .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+ol.ps-steps .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; align-items: flex-end; }
+ol.ps-steps .row label { font-size: 13px; } ol.ps-steps .row input[type=number] { width: 86px; }
+ol.ps-steps .hint { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+ol.ps-steps input[type=range] { width: 100%; }
+button.big { font-size: 16px; padding: 9px 24px; font-weight: 700; box-shadow: 0 3px 0 rgba(20,184,166,.35); }
+ol.ps-steps input[type=number] { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+ol.ps-steps .row label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }
+.ps-status { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); margin-bottom: 12px; }
+.ps-status .pill { font-size: 17px; font-weight: 800; padding: 4px 12px; border-radius: 999px; background: var(--accent-tint); color: var(--ink); }
+.ps-status.ok { border-color: var(--accent); background: var(--accent-tint); } .ps-status.ok .pill { background: var(--accent-tint); color: var(--accent); }
+.ps-status.bad { border-color: var(--bad); background: var(--bad-tint); } .ps-status.bad .pill { background: var(--bad-tint); color: var(--bad); }
+.ps-status.limit { border-color: var(--line-strong); } .ps-status.limit .pill { background: var(--surface-2); color: var(--muted); }
+.ps-status .nums { display: flex; gap: 18px; } .ps-status .nums div { display: flex; flex-direction: column; }
+.ps-status .nums span { font-size: 12px; color: var(--muted); } .ps-status .nums b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.ps-status .nums .key b { color: var(--accent); font-size: 24px; } .ps-status .tip { flex-basis: 100%; font-size: 14px; color: var(--muted); margin: 0; }
+.ps-viewbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; font-size: 14px; }
+.ps-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.ps-views figure { margin: 0; } .ps-views figcaption { margin-bottom: 4px; font-size: 14.5px; }
+.ps-views .svgbox svg { width: 100%; height: auto; }
+.mini-btns { font-size: 13px; margin-top: 4px; } button.linkish { background: none; border: none; color: var(--accent); padding: 0; text-decoration: underline; cursor: pointer; font: inherit; box-shadow: none; }
+details.ps-more { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: var(--card); }
+details.ps-more summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.ps-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin-top: 8px; }
+@media (max-width: 900px) { ol.ps-steps, .ps-views, .ps-more-grid { grid-template-columns: 1fr; } }
+p.rule { font-size: 13.5px; background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
+details.eli5 { margin-top: 12px; border: 1px solid var(--line); background: var(--accent-tint); border-radius: 8px; padding: 6px 12px; }
+details.eli5 summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details.eli5 p { margin: 6px 0 4px; font-size: 15px; line-height: 1.55; }
+.answer-bar { margin: 10px 0; } .answer-bar button { margin: 0 6px 6px 0; }
+.answer-bar .answer-msg:not(:empty) { margin-top: 4px; padding: 8px 10px; background: var(--warn-tint); border: 1px solid var(--warn); border-radius: 6px; font-size: 14px; }
+.look-here { outline: 3px solid var(--warn); outline-offset: -2px; border-radius: 4px; animation: lookhere 1.6s ease-out 2; }
+@keyframes lookhere { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,.7); } 100% { box-shadow: 0 0 0 10px rgba(245,158,11,0); } }
+ul.note-list { margin: 6px 0 0; padding-left: 20px; } ul.note-list li { margin: 3px 0; }
+ul.note-list.caption { font-size: 13px; color: var(--muted); } ul.note-list.metrics { font-size: 14.5px; }
+p.note, div.note { background: var(--surface-2); border-left: 3px solid var(--line-strong); padding: 8px 12px; border-radius: 4px; max-width: 900px; }
+.ps-formula { max-width: none; font-size: 17px; margin-bottom: 10px; }
+.ps-formula .f-row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; padding: 3px 0; }
+.ps-formula .f-lab { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; color: var(--muted); padding-top: 3px; }
+.ps-formula .f-row.live { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+strong.ok { color: var(--ok); }
+.mini-bench { margin: 8px 0 4px; } .mini-bench h3.exp-head { margin-top: 8px; }
+.mini-bench .mini-set { font-size: 12.5px; color: var(--muted); margin: 4px 0 6px; }
+table.data.mini { font-size: 13px; width: 100%; } table.data.mini th, table.data.mini td { padding: 3px 6px; }
+table.data.mini tr.selected td { background: var(--warn-tint); font-weight: 700; } table.data.mini tr.opt td { background: var(--surface-2); }
+.sim-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; } .sim-buttons button { margin: 0; }
+.svgbox.tv svg { border: none; overflow: visible; }
+.tv-lower { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; margin-top: 12px; }
+@media (max-width: 900px) { .tv-lower { grid-template-columns: 1fr; } }
+.tv-lower h4 { margin: 8px 0 6px; }
+.imp-row { display: grid; grid-template-columns: 110px 1fr 66px; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+.imp-bar { background: var(--surface-2); border-radius: 4px; height: 16px; } .imp-bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.imp-val { text-align: right; font-variant-numeric: tabular-nums; }
+@keyframes flash { 0%, 60% { box-shadow: 0 0 0 4px #f59e0b; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.flash { animation: flash 2s ease-out; }
+/* ---------- "Try this" tips beside the panels (wide screens) ---------- */
+header.site, nav.parts ol, main, footer.site { max-width: 1460px; }
+section.part:not(.has-tips) { max-width: 1100px; }
+@media (min-width: 1200px) {
+  section.part.has-tips { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 24px; align-items: start; }
+  .part-side { position: sticky; top: calc(var(--nav-h) + 12px); max-height: calc(100vh - var(--nav-h) - 24px); overflow-y: auto;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; margin-top: 70px; }
+  .part-side .experiments { margin-top: 8px; }
+  .part-side h3.exp-head { font-size: 17px; margin: 8px 0; }
+  .part-side .experiment { padding: 10px 12px; margin: 10px 0; font-size: 14px; line-height: 1.5; }
+  .part-side .experiment p { margin: 0; }
+  .part-side .experiment p.see { margin-top: 6px; }
+  .part-side button.load { display: block; margin-top: 6px; }
+}
+
+.counts { margin: 0 0 8px; font-size: 14px; }
+.corr-wrap { overflow-x: auto; }
+.svgbox.corr svg { max-width: 720px; border: none; }
+code { font-size: 0.92em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+
+footer.site { max-width: 1100px; margin: 0 auto; padding: 20px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .two-up { grid-template-columns: 1fr; }
+  header.site h1 { font-size: 24px; }
+  .panel-body { grid-template-columns: 1fr; }
+  section.part > h2 { font-size: 21px; }
+}
+
+/* ===================== Theme: calm editorial analytics ===================== */
+body { background: var(--bg); color: var(--ink); }
+header.site { border-bottom: none; padding-bottom: 12px; }
+header.site h1 { letter-spacing: -.01em; }
+nav.parts { background: rgba(11, 17, 23, .92); backdrop-filter: saturate(1.2) blur(6px); border-bottom: 1px solid var(--line); }
+nav.parts a { color: var(--muted); border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; }
+nav.parts a.task-r, nav.parts a.task-c { border-bottom-color: var(--line); }
+nav.parts a:hover, nav.parts a:focus-visible { background: var(--card); color: var(--ink); }
+nav.parts a.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+section.part { padding: 28px 0 14px; border-bottom: 1px solid var(--line); }
+section.part h2 { font-size: 25px; letter-spacing: -.01em; margin-bottom: 6px; }
+.task-label { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 600; }
+section.part p, .panel p { max-width: 860px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 16px 0; box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.panel h3 { font-size: 17px; font-weight: 700; color: var(--ink); }
+.caption, figcaption { color: var(--muted); }
+table.data th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
+table.data tr.selected td, table.data.mini tr.selected td { background: var(--accent-tint); color: var(--ink); }
+table.data.mini tr.opt td { background: var(--surface-2); }
+.badge { background: var(--accent); } .badge.alt { background: #94A3B8; }
+/* Try this: amber cue */
+h3.exp-head { border-bottom-color: var(--warn); color: var(--ink); }
+.experiment { border: 1px solid var(--line); border-left: 4px solid var(--warn); background: var(--card); }
+.tag.do { background: var(--warn); }
+button.load { border-color: var(--warn); color: var(--warn); } button.load:hover { background: var(--warn-tint); }
+.part-side { background: var(--card); }
+/* Explanations fold away; author boxes keep their own style */
+details.explain-box { padding: 8px 16px; border-left-color: var(--line-strong); }
+details.explain-box > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+details.explain-box[open] > summary { margin-bottom: 8px; }
+details.more-text { margin: 4px 0 10px; max-width: 860px; }
+details.more-text > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+details.eli5 { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); }
+details.eli5 summary { color: var(--accent); }
+.ps-goal { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); }
+.ps-goal mark, .lead mark { background: var(--warn-tint); }
+/* States: teal = good / found, amber = warning / overshoot */
+.stop-meter.at-best, .ps-status.ok { border-color: var(--accent); background: var(--accent-tint); }
+.ps-status.ok .pill { background: var(--accent-tint); color: var(--accent); }
+.stop-meter.keep, .stop-meter.past, .ps-status.bad { border-color: var(--warn); background: var(--warn-tint); }
+.ps-status.bad .pill { background: var(--warn-tint); color: var(--warn); }
+.dn { color: var(--accent); } .up { color: var(--warn); }
+.look-here { outline-color: var(--warn); }
+.answer-bar .answer-msg:not(:empty) { background: var(--warn-tint); border-color: var(--warn); }
+.refit-status { color: var(--accent); }
+.refit-status.flash { animation-name: refitflash2; } @keyframes refitflash2 { 0% { background: var(--accent-tint); } 100% { background: transparent; } }
+div.note, p.note { background: var(--surface-2); border-left-color: var(--line-strong); }
+div.note.warn { background: var(--warn-tint); border-left-color: var(--warn); }
+.inline-tip { margin-top: 14px; grid-column: 1 / -1; }
+details.submit-check { margin: 18px 0; border: 1px solid var(--warn); border-left: 4px solid var(--warn); border-radius: 10px; background: var(--warn-tint); padding: 8px 16px; max-width: 900px; }
+details.submit-check > summary { cursor: pointer; font-weight: 700; color: var(--warn); }
+ul.checklist { list-style: none; padding: 0; margin: 6px 0 4px; } ul.checklist li { margin: 6px 0; } ul.checklist input { margin-right: 6px; accent-color: var(--accent); }
+.inline-tip .experiment { max-width: 900px; }
+table.data.mini { font-size: 12.5px; } table.data.mini th, table.data.mini td { white-space: nowrap; padding: 3px 5px; }
+
+/* ---- tabs and takeaways ---- */
+.tabset { margin-top: 8px; }
+.tab-list { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 14px; }
+.tab-list button.tab { background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; margin: 0 0 -1px; font-weight: 600; font-size: 14px; box-shadow: none; }
+.tab-list button.tab:hover { color: var(--ink); background: transparent; }
+.tab-list button.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-list button.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tab-pane:not(.active) { display: none; }
+.pane-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.takeaway { margin: 12px 0 4px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-tint); border-radius: 0 8px 8px 0; font-size: 14.5px; line-height: 1.5; max-width: 760px; }
+.takeaway strong:first-child { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+.takeaway p { margin: 0; }
+.svgbox.solo { max-width: 640px; }
+.filterbar-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; }
+.filterbar-inline .caption { flex-basis: 100%; margin: 0; }
+
+/* ---- dark theme finishing ---- */
+body { background: var(--bg); color: var(--ink); }
+a { color: var(--accent); }
+input, select, textarea { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+button:not(.tab):not(.linkish):not(.secondary):not(.load) { color: var(--on-accent); }
+button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+button.secondary:hover, button.load:hover { background: var(--accent-tint); }
+nav.parts a { color: var(--muted); }
+nav.parts a.active { background: var(--accent-tint); color: var(--accent); }
+table.data td, table.data th { border-color: var(--line); }
+table.data tr.selected td, tr.selected td { background: var(--select); }
+.svgbox svg { background: var(--card); }
+mark { background: var(--warn-tint); color: var(--ink); }
+.placeholder { color: var(--muted); }
+::selection { background: rgba(20, 184, 166, .35); }
+
+/* ---- print / PDF export: light paper, charts inverted back to dark-on-white ---- */
+@media print {
+  :root { color-scheme: light; --bg: #fff; --card: #fff; --surface-2: #F1F5F9; --line: #CBD5E1; --line-strong: #94A3B8;
+    --ink: #0F172A; --muted: #475569; --accent: #0F766E; --accent-tint: #E6F7F4; --on-accent: #fff; --warn: #B45309;
+    --warn-tint: #FEF3C7; --bad: #B91C1C; --bad-tint: #FEF2F2; --ok: #15803D; --select: #CCFBF1; --train: #2563EB; --hold: #DC2626; }
+  nav.parts, .part-side, .tooltip { display: none !important; }
+  .svgbox svg, canvas.bowl3d { background: transparent; filter: invert(1) hue-rotate(180deg); }
+  .panel, details { break-inside: avoid; box-shadow: none; }
+}
+
+/* ---- one-line "Try this" prompts ---- */
+.try-line { grid-column: 1 / -1; margin: 12px 0 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; background: var(--warn-tint); max-width: 760px; font-size: 14.5px; }
+.try-line p { margin: 0; } .try-line .tag.do { background: var(--warn); color: var(--on-accent); }
+.try-line details.see { margin-top: 4px; } .try-line details.see summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.try-line details.see p { margin-top: 4px; color: var(--ink); }
+
+table.data.try-scores { width: auto; min-width: 300px; margin: 6px 0 4px; } .try-scores td, .try-scores th { padding: 3px 12px; }
+.try-scores td:nth-child(n+2), .try-scores th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+#p7-bench-panel, .try-line { scroll-margin-top: calc(var(--nav-h, 56px) + 16px); }
+.back-link { white-space: nowrap; }
+
+/* ================= Interactive controls: "you can adjust this" ================= */
+:root { --ctl-surface: #182433; --ctl-ring: #56B4E9; --modified: #E69F00; --author: #CC79A7; }
+main input[type=number], main select, input.range-num, .ps-steps input[type=number] {
+  background: var(--ctl-surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 7px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.45); transition: border-color .12s, box-shadow .12s; }
+main input[type=number]:hover, main select:hover { border-color: var(--ctl-ring); }
+main input[type=range], main input[type=checkbox], main input[type=radio] { accent-color: var(--ctl-ring); cursor: pointer; }
+main input[type=checkbox], main input[type=radio] { width: 16px; height: 16px; }
+main button:not(.tab):not(.linkish) { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 2px 4px rgba(0,0,0,.45); transition: transform .08s, box-shadow .12s, border-color .12s; }
+main button:not(.tab):not(.linkish):hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 2px rgba(86,180,233,.45); }
+main button:not(.tab):not(.linkish):active { transform: translateY(1px); box-shadow: none; }
+main button.secondary, main button.load { background: var(--ctl-surface); }
+main button.secondary:hover { border-color: var(--ctl-ring); }
+main input:focus-visible, main select:focus-visible, main button:focus-visible, main a:focus-visible, main summary:focus-visible, canvas.bowl3d:focus-visible {
+  outline: 2px solid var(--ctl-ring) !important; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(86,180,233,.30) !important; }
+.panel-body > .controls { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: rgba(24,36,51,.35); align-self: start; }
+.ia-badge { display: inline-block; vertical-align: 3px; margin-left: 10px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ctl-ring); background: rgba(86,180,233,.14); border: 1px solid rgba(86,180,233,.45); }
+.ia-badge::before { content: "◆ "; font-size: 9px; vertical-align: 1px; }
+
+/* "Modified": this control differs from its default */
+.ctl-modified { border-color: var(--modified) !important; box-shadow: 0 0 0 1px var(--modified) !important; }
+input[type=range].ctl-modified, input[type=checkbox].ctl-modified, input[type=radio].ctl-modified { accent-color: var(--modified); box-shadow: none !important; }
+input[type=checkbox].ctl-modified { outline: 2px solid var(--modified); outline-offset: 1px; }
+.is-modified { position: relative; }
+label.is-modified:not(.inline):not(.curve-pick) { padding-top: 20px; }   /* the pill gets its own row, never covering the label text */
+.is-modified::after { content: "Modified"; position: absolute; top: -1px; right: 0; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+  letter-spacing: .03em; line-height: 17px; color: #0B1117; background: var(--modified); pointer-events: none; }
+label.inline.is-modified::after, .curve-pick.is-modified::after { position: static; margin-left: 4px; }
+fieldset.is-modified { border-color: var(--modified) !important; }
+a.restore.is-active { color: #0B1117; background: var(--modified); padding: 2px 10px; border-radius: 999px; text-decoration: none; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+a.restore.is-active::before { content: "↺ "; }
+
+/* ================= Still to write: spots waiting for the author ================= */
+.own-words:has(.placeholder), .author-slot:has(.placeholder) {
+  position: relative; border: 1.5px dashed var(--author) !important; background: rgba(204,121,167,.07) !important; border-radius: 10px; padding-top: 18px; margin-top: 22px; }
+.author-slot { max-width: 860px; padding: 12px 16px; margin: 18px 0 14px; }
+.author-slot p.placeholder { margin: 0; }
+.own-words:has(.placeholder)::before, .author-slot:has(.placeholder)::before, .byline-name.needs-author::after {
+  content: "✎ Still to write"; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em;
+  text-transform: uppercase; font-style: normal; color: #0B1117; background: var(--author); }
+.own-words:has(.placeholder)::before, .author-slot:has(.placeholder)::before { position: absolute; top: -11px; left: 14px; }
+.byline-name.needs-author { border: 1.5px dashed var(--author); border-radius: 8px; padding: 1px 8px; background: rgba(204,121,167,.07); }
+.byline-name.needs-author::after { margin-left: 8px; vertical-align: 1px; }
+
+@media print {
+  .ia-badge, .is-modified::after, a.restore.is-active::before { display: none !important; }
+  .ctl-modified { box-shadow: none !important; } a.restore.is-active { background: none; color: inherit; box-shadow: none; padding: 0; }
+  .own-words::before, .author-slot::before, .byline-name::after { display: none !important; }
+  .own-words, .author-slot, .byline-name { border: 1px solid #CBD5E1 !important; background: #fff !important; }
+  .panel-body > .controls { background: none; }
+  :root { --ctl-surface: #fff; }
+  main button:not(.tab), main button.secondary, main button.load { background: #fff !important; color: #0F172A !important; border: 1px solid #94A3B8 !important; box-shadow: none !important; }
+  *:focus, *:focus-visible { outline: none !important; box-shadow: none !important; }
+  label.is-modified:not(.inline):not(.curve-pick) { padding-top: 0; }
+}
+
+p.holdout-rule { margin: 10px 0 2px; padding: 6px 10px; border-left: 3px solid var(--hold); background: rgba(213, 94, 0, .10); border-radius: 0 6px 6px 0; font-size: 13.5px; line-height: 1.45; max-width: 760px; color: var(--ink); }
+p.holdout-rule strong { color: #EE7733; }
+.panel-body > .controls p.holdout-rule { margin-top: 2px; }
+@media print { p.holdout-rule { background: none; } p.holdout-rule strong { color: inherit; } }
+
+/* ================= Finished author text: green box, same width as the panels ================= */
+.author-text { position: relative; border: 2px solid #009E73; background: rgba(0, 158, 115, .10); border-radius: 12px;
+  padding: 16px 20px; margin: 16px 0; max-width: none; }
+@media print {
+  .author-text { border: 1px solid #94A3B8 !important; background: #fff !important; }
+}
+
+.author-text h4.author-head { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+.author-text p { margin: 0; }
+
+/* green author boxes span the full column, like the chart panels; their text may run the full width too */
+p.author-text, div.author-text { max-width: none !important; width: auto; box-sizing: border-box; }
+.author-text p { max-width: none !important; }
+
+code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of widening the page */
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="course">BUAN / ECON 381 · Dr. Levkoff · Predictive Analytics Project</div>
+  <h1>Selecting a Predictive Model: County Life Expectancy and Student Dropout</h1>
+  <div class="byline"><span class="byline-name" id="byline-name">By __AUTHOR__</span> · Professor Dr. Steven Levkoff · BUAN 381</div>
+  <label class="quiz-toggle"><input type="checkbox" id="quiz-mode"> <span><strong>Quiz mode:</strong> hide the answers (selected models, tuned values, best settings) until I press <em>Show me the answer</em></span></label>
+</header>
+
+<nav class="parts" aria-label="Parts of the activity">
+  <ol>
+    <li><a href="#part0">0 Intro</a></li>
+    <li><a href="#part1" class="task-r">1 Reg: Data</a></li>
+    <li><a href="#part2" class="task-r">2 Reg: Models</a></li>
+    <li><a href="#part3" class="task-r">3 Reg: Benchmark</a></li>
+    <li><a href="#part4" class="task-r">4 Reg: Tuning</a></li>
+    <li><a href="#part5" class="task-c">5 Class: Data</a></li>
+    <li><a href="#part6" class="task-c">6 Class: Models</a></li>
+    <li><a href="#part7" class="task-c">7 Class: Benchmark</a></li>
+    <li><a href="#part8" class="task-c">8 Class: Tuning</a></li>
+    <li><a href="#part9">9 Closing</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section class="part" id="part0">
+  <div class="task-label">Introduction</div>
+  <h2>Part 0. Two prediction problems</h2>
+  __PAGE_INTRO__
+</section>
+
+<section class="part" id="part1">
+<div class="part-main">
+  <div class="task-label">Regression task</div>
+  <h2>Part 1. The data and its descriptive features</h2>
+  __P1_INTRO__
+
+  <div class="panel">
+    <h3>Data card and variables</h3>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p1-t-card" aria-controls="p1-t-card" aria-selected="true">Data card</button><button type="button" class="tab" role="tab" data-pane="p1-t-vars" aria-controls="p1-t-vars" aria-selected="false">Variables</button></div>
+      <div class="tab-pane active" id="p1-t-card" role="tabpanel"><h3 class="pane-title">Data card</h3>
+    <div id="p1-card"></div>
+  </div>
+      <div class="tab-pane" id="p1-t-vars" role="tabpanel"><h3 class="pane-title">Variables</h3>
+    <div id="p1-vars"></div>
+  </div>
+    </div>
+  </div>
+
+
+
+  <div class="panel">
+    <h3>Explore the data</h3>
+    <div class="filterbar-inline">
+    <label for="p1-region"><strong>Counties shown in these charts</strong></label>
+    <select id="p1-region">
+      <option value="All">All regions</option>
+      <option value="Northeast">Northeast</option>
+      <option value="Midwest">Midwest</option>
+      <option value="South">South</option>
+      <option value="West">West</option>
+    </select>
+    <a href="#" class="restore" id="p1-region-restore">Restore defaults</a>
+    <p class="caption">For exploring only. The models in Parts 2 to 4 always use all 3,060 counties.</p>
+  </div>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p1-t-dist" aria-controls="p1-t-dist" aria-selected="true">Distributions</button><button type="button" class="tab" role="tab" data-pane="p1-t-corr" aria-controls="p1-t-corr" aria-selected="false">Correlation matrix</button><button type="button" class="tab" role="tab" data-pane="p1-t-sc" aria-controls="p1-t-sc" aria-selected="false">Input versus output</button></div>
+      <div class="tab-pane active" id="p1-t-dist" role="tabpanel"><h3 class="pane-title">Distribution explorer</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Variable
+          <select id="p1-dist-var"></select>
+        </label>
+        <label>Histogram bins: <span id="p1-bins-out">30</span>
+          <input type="range" id="p1-bins" min="10" max="60" step="1" value="30">
+        </label>
+        <p class="caption">Numeric variables draw a histogram with the mean (solid) and median (dashed). Region is categorical, so it draws a bar chart and ignores the bins setting.</p>
+        <a href="#" class="restore" id="p1-dist-restore">Restore defaults</a>
+      </div>
+      <div class="figure">
+        <div id="p1-dist-fig" class="svgbox"></div>
+        <div id="p1-dist-stats" class="stats"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Each variable's spread before any model sees it. Life expectancy is close to symmetric, while income has a long right tail: a few high-income counties sit far from the rest, so a straight line in income may not fit both ends well.</p></div>
+      </div>
+    </div>
+  </div>
+      <div class="tab-pane" id="p1-t-corr" role="tabpanel"><h3 class="pane-title">Correlation matrix</h3>
+    <div class="corr-wrap"><div id="p1-corr" class="svgbox corr"></div></div>
+    <p class="caption"><span id="p1-corr-n"></span> Pearson correlations among the output and the five numeric inputs. Blue is positive, orange is negative, and a stronger colour means a stronger correlation. The heavy outline marks the key input's correlation with the output.</p>
+    <p id="p1-key"></p>
+      <div class="takeaway"><strong>What this shows</strong><p>How strongly each pair moves together along a straight line, from −1 to +1. Income has the strongest link with life expectancy (about 0.70), which is why it is the key input for the bivariate models. Inputs that are correlated with each other share information, so the multivariate model cannot fully separate their effects.</p></div>
+</div>
+      <div class="tab-pane" id="p1-t-sc" role="tabpanel"><h3 class="pane-title">Input versus output</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Input on the horizontal axis
+          <select id="p1-sc-x"></select>
+        </label>
+        <label class="inline"><input type="checkbox" id="p1-sc-color"> Color points by Census region</label>
+        <p class="caption" id="p1-sc-r"></p>
+        <a href="#" class="restore" id="p1-sc-restore">Restore defaults</a>
+      </div>
+      <div class="figure">
+        <div id="p1-sc-fig" class="svgbox"></div>
+        <div id="p1-sc-legend"></div>
+        <p class="caption">Each point is a county. Point at a dot, or tap it, to see which county it is.</p>
+        <div class="takeaway"><strong>What this shows</strong><p>Whether life expectancy rises steadily with the chosen input or bends. A bend that a straight line cannot follow is what the higher polynomial degrees and the spline in Part 3 are trying to capture.</p></div>
+      </div>
+    </div>
+  </div>
+    </div>
+  </div>
+  __P1_CONTROLS__
+</div>
+</section>
+
+<section class="part" id="part2">
+<div class="part-main">
+  <div class="task-label">Regression task</div>
+  <h2>Part 2. The model candidates</h2>
+  __P2_INTRO__
+
+  <div class="panel">
+    <h3>The candidates</h3>
+    <div id="p2-table"></div>
+  </div>
+
+  <!-- Spline explanation: WRITTEN BY THE AUTHOR (final, approved in chat; two fixes the author asked for: "the curve stays straight past the ends of the data", "keep it smoother"). Do not edit. -->
+  <div class="author-text" id="own-spline"><h4 class="author-head">What a spline is, what a knot is, and what controls its flexibility</h4><p>A spline is one smooth curve made from smaller cubic pieces joined together with no sharp corners. A knot is a bend point where those pieces meet, and with 3 knots they sit at the quartiles of training income like a box plot so each section holds roughly the same share of counties, and the curve stays straight past the ends of the data. Its flexibility is controlled by the number of knots, since more knots let the curve bend more and fewer knots keep it smoother.</p></div>
+
+  <div class="panel" id="p2-tree-panel">
+    <h3>The regression tree, drawn</h3>
+    <p class="caption">Read left to right. Each box is a yes/no question; counties that answer <strong>yes</strong> go up, <strong>no</strong> go down. Click a box with a <strong>+</strong> to open the two groups it creates, and click an open box to close it. Colored boxes are final groups: orange ones predict below the average county, blue ones above. Clicking any box also selects it (orange outline) for the chart below.</p>
+    <p><button type="button" id="p2-tv-expand">Open every branch</button> <a href="#" class="restore" id="p2-tv-restore">Restore defaults</a></p>
+    <div id="p2-tv-fig" class="svgbox tv"></div>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p2-t-cut" aria-controls="p2-t-cut" aria-selected="true">How the cut at the selected box was chosen</button><button type="button" class="tab" role="tab" data-pane="p2-t-imp" aria-controls="p2-t-imp" aria-selected="false">Which inputs the tree relies on</button></div>
+      <div class="tab-pane active" id="p2-t-cut" role="tabpanel">
+        <p id="p2-tv-cutinfo"></p>
+        <label for="p2-tv-input"><strong>Show the cuts tried on</strong></label> <select id="p2-tv-input"></select>
+        <div id="p2-tv-cut" class="svgbox narrow"></div>
+        <div id="p2-tv-cutlegend"></div>
+        <div id="p2-tv-cuttable" class="table-wrap"></div>
+</div>
+      <div class="tab-pane" id="p2-t-imp" role="tabpanel">
+        <div id="p2-tv-imp"></div>
+</div>
+    </div>
+    <div class="takeaway"><strong>What this shows</strong><p>The tree splits counties into groups with one yes/no question at a time. Each cut is the one that most reduces the squared error within the two groups it creates, so the first split is the single most useful question. Deeper splits fit smaller and smaller groups, which can mean fitting noise; Part 4 tunes the depth.</p></div>
+    <details>
+      <summary><strong>The same tree as a list of rules</strong></summary>
+      <div id="p2-tree"></div>
+    </details>
+  </div>
+  __P2_CONTROLS__
+</div>
+</section>
+
+<section class="part has-tips" id="part3">
+<div class="part-main">
+  <div class="task-label">Regression task</div>
+  <h2>Part 3. Partitioning, cross-validation and the benchmark table</h2>
+  __P3_INTRO__
+
+  <div class="panel">
+    <h3>Partition the data</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Seed
+          <input type="number" id="p3-seed" min="1" step="1">
+        </label>
+        <label class="inline"><input type="checkbox" id="p3-lock"> Lock seed</label>
+        <button type="button" id="p3-repart">Re-partition</button>
+        <fieldset class="method">
+          <legend>Split method</legend>
+          <label class="inline"><input type="radio" name="p3-method" value="exact"> Exact: exactly the training share</label>
+          <label class="inline"><input type="radio" name="p3-method" value="coin"> Coin flip: each county has that chance</label>
+        </fieldset>
+        <label>Training share: <span id="p3-share-out"></span>
+          <input type="range" id="p3-share" min="50" max="90" step="1">
+        </label>
+        <label>Number of folds K (2 to 20)
+          <input type="number" id="p3-k" min="2" max="20" step="1">
+        </label>
+        <label class="inline"><input type="checkbox" id="p3-loo"> Leave-one-out (K = n; takes about 25 seconds)</label>
+        <button type="button" class="secondary" id="p3-download">Download training rows (CSV)</button>
+        <a href="#" class="restore" id="p3-restore">Restore defaults</a>
+      </div>
+      <div class="figure">
+        <p id="p3-counts" class="counts"></p>
+        <p id="p3-refit" class="refit-status"></p>
+        <div id="p3-part-fig" class="svgbox"></div>
+        <div id="p3-part-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Blue dots are the training counties that fit and tune every model; red triangles are the holdout counties. The same seed always gives the same split and folds, so this page and the R and Python scripts use identical rows.</p></div>
+        <p class="holdout-rule"><strong>Holdout rule:</strong> the holdout rows never fit, choose or tune a model; they are scored once, at the end, to report expected out-of-sample error.</p>
+        <p class="caption"><strong>Exact</strong> shuffles the counties and puts exactly the chosen share in training. <strong>Coin flip</strong> gives each county that chance on its own, so the training share is right on average but changes a little with every seed. Re-partition draws a new seed unless Lock seed is checked. Typing a seed and pressing Enter uses that seed. The same seed always gives the same partition and the same folds. The downloaded CSV lists every row's set and fold so the R and Python scripts use identical rows.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Benchmark table</h3>
+    <p class="caption">Error metric: <strong>RMSE in years of life expectancy</strong>. It is in the output's own units, so "2.5" reads as "typically off by about two and a half years", and it penalizes large misses more than small ones, which matters when a county is badly mispredicted. The same metric is used for every model and every column.</p>
+    <div id="p3-bench"></div>
+    <p id="p3-select"></p>
+    <p class="rule"><strong>Rule:</strong> pick the lowest cross-validated error. For the polynomial degree, a simpler degree whose cross-validated error is within 1% of the lowest wins (near-tie window: 1%).</p>
+    <div class="answer-bar" data-key="p3sel"></div>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p3-t-degree" aria-controls="p3-t-degree" aria-selected="true">Segment 1: error against degree</button><button type="button" class="tab" role="tab" data-pane="p3-t-bars" aria-controls="p3-t-bars" aria-selected="false">All four segments</button></div>
+      <div class="tab-pane active" id="p3-t-degree" role="tabpanel"><h3 class="pane-title">Segment 1: error against polynomial degree</h3>
+    <div id="p3-degree-fig" class="svgbox narrow"></div>
+    <div id="p3-degree-legend"></div>
+    <div class="takeaway"><strong>What this shows</strong><p>Expected in-sample error can only fall as the degree rises, because extra coefficients β can always chase the training counties more closely. Cross-validated error, our estimate of expected out-of-sample error, stops improving once the extra curvature starts fitting noise; the highlighted degree is where it bottoms out (or the simplest degree within 1% of it).</p></div>
+  </div>
+      <div class="tab-pane" id="p3-t-bars" role="tabpanel"><h3 class="pane-title">Comparing the four segments</h3>
+    <div id="p3-bars-fig" class="svgbox narrow"></div>
+    <div id="p3-bars-legend"></div>
+    <p class="caption">The vertical axis starts above zero so the differences are visible.</p>
+    <div class="takeaway"><strong>What this shows</strong><p>Choose on the cross-validated bars. When a cross-validated bar and its holdout bar are close, cross-validation gave a trustworthy estimate of expected out-of-sample error.</p></div>
+  </div>
+    </div>
+  </div>
+
+
+
+
+
+  <div class="panel">
+    <h3>The fitted models</h3>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p3-t-curves" aria-controls="p3-t-curves" aria-selected="true">Bivariate: fitted curves</button><button type="button" class="tab" role="tab" data-pane="p3-t-pa" aria-controls="p3-t-pa" aria-selected="false">Multivariate: predicted against actual</button></div>
+      <div class="tab-pane active" id="p3-t-curves" role="tabpanel"><h3 class="pane-title">Fitted curves of the bivariate models</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <span class="label">Show fitted curve</span>
+        <span class="caption">Next to each: its in-sample error and holdout error, RMSE in years</span>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg1"> <span>Degree 1<span class="errs" id="p3-err-deg1"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg2" checked> <span>Degree 2<span class="errs" id="p3-err-deg2"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg3"> <span>Degree 3<span class="errs" id="p3-err-deg3"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg4"> <span>Degree 4<span class="errs" id="p3-err-deg4"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-spline" checked> <span>Spline<span class="errs" id="p3-err-spline"></span></span></label>
+        <label>Spline bend points (knots): <span id="p3-knots-out">3</span>
+          <input type="range" id="p3-knots" min="1" max="5" step="1" value="3">
+        </label>
+        <div id="p3-knot-stop" class="stop-meter"></div>
+        <p class="rule"><strong>Rule:</strong> the number of bend points (1 to 5) with the lowest cross-validated error.</p>
+        <div class="answer-bar" data-key="p3knots"></div>
+        <p class="caption">Changing the bend points refits the spline everywhere in Part 3, including its row in the benchmark table.</p>
+        <a href="#" class="restore" id="p3-curves-restore">Restore defaults</a>
+      </div>
+      <div class="figure">
+        <div id="p3-curves-fig" class="svgbox"></div>
+        <div id="p3-curves-legend"></div>
+        <p class="caption" id="p3-knot-list"></p>
+        <div class="takeaway"><strong>What this shows</strong><p>Each curve is one bivariate model's prediction of life expectancy from income. Higher-degree polynomials bend more, and can swing at the edges where counties are few. The spline joins cubic pieces at its knots, so it can curve in one income range without forcing the same shape everywhere.</p></div>
+        <div class="try-line" id="exp-p3d"><p><span class="tag do">Try this</span> Slide the spline's bend points from 1 to 5 and watch the "where to stop" box. <button type="button" class="load" data-load="p3d">Show me</button></p><details class="see"><summary>Answer</summary><p>It turns teal at 3 bend points (cross-validated error 2.4486); more bend points add wiggle, not accuracy.</p></details></div>
+      </div>
+    </div>
+  </div>
+      <div class="tab-pane" id="p3-t-pa" role="tabpanel"><h3 class="pane-title">Predicted against actual: the multivariate models</h3>
+    <div class="two-up">
+      <div><p class="subhead">Linear multivariate</p><div id="p3-pa-linear" class="svgbox"></div></div>
+      <div><p class="subhead">Regression tree</p><div id="p3-pa-tree" class="svgbox"></div></div>
+    </div>
+    <p class="caption">Points on the dashed line are predicted perfectly. Blue dots are training counties and red triangles are holdout counties. The tree predicts only one value per leaf, so its points form horizontal bands.</p>
+      <div class="takeaway"><strong>What this shows</strong><p>Points near the dashed line are predicted well; the spread around it is the error RMSE measures. The linear model gives a cloud along the line, while the tree gives flat bands because every county in a leaf gets the same prediction.</p></div>
+</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Parameter space: how least squares finds the best coefficients</h3>
+    <div class="ps-goal">
+      <p><strong>The goal:</strong> find the line with the <mark>lowest error</mark>. Every possible line has an error, and together they make a <strong>bowl</strong>. The best line sits at the <mark>bottom of the bowl</mark>, and the computer gets there by <strong>walking downhill, one step at a time</strong>.</p>
+      <p class="ps-formula-simple">Error of a line = the average of (actual − predicted)<sup>2</sup> over the training counties</p>
+    </div>
+    <ol class="ps-steps">
+      <li><span class="num">1</span><div><strong>Pick a starting guess</strong>
+        <div class="row"><label><span id="p3-ps-b0-label">Starting β0</span><input type="number" id="p3-ps-b0" step="0.5"></label><label><span id="p3-ps-b1-label">Starting β1</span><input type="number" id="p3-ps-b1" step="0.5"></label></div></div></li>
+      <li><span class="num">2</span><div><strong>Pick a step size</strong> <span class="muted">(learning rate η = <span id="p3-ps-eta-out"></span>)</span>
+        <input type="range" id="p3-ps-eta" min="0.001" max="1.1" step="0.001">
+        <div class="hint">Small steps are slow but safe. Steps that are too big jump past the bottom.</div>
+        <button type="button" class="secondary small" id="p3-ps-best">Show me the best step size</button></div></li>
+      <li><span class="num">3</span><div><strong>Choose when to stop</strong>
+        <label class="stack">Maximum steps: <span id="p3-ps-steps-out"></span>
+          <input type="range" id="p3-ps-steps" min="1" max="10000" step="1"></label>
+        <label class="stack">Stop when the slope is flatter than
+          <select id="p3-ps-tol"><option value="0.01">0.01</option><option value="0.001">0.001</option><option value="0.0001">0.0001</option><option value="0.000001">0.000001</option></select></label>
+        <div class="hint">It stops at whichever comes first: the slope is flat enough (<strong>reached the bottom</strong>), the error goes up 10 steps in a row (<strong>overshooting</strong>), or the maximum number of steps.</div></div></li>
+      <li><span class="num">4</span><div><strong>Walk downhill</strong>
+        <div class="row"><button type="button" id="p3-ps-run" class="big">▶ Run</button><button type="button" class="secondary" id="p3-ps-step">Step once</button><button type="button" class="secondary" id="p3-ps-reset">Start over</button></div></div></li>
+    </ol>
+    <p class="ps-restore-row"><a href="#" class="restore" id="p3-ps-restore">Restore defaults</a></p>
+    <div id="p3-ps-status" class="ps-status" aria-live="polite"></div>
+    <div class="ps-viewbar"><label>Model shown: <select id="p3-ps-model">
+            <option value="deg1">Degree 1: intercept β0 and slope β1</option>
+            <option value="opt">Optimal polynomial</option>
+          </select></label> <span class="muted" id="p3-ps-mapnote"></span></div>
+    <div class="ps-views">
+      <figure><figcaption><strong>The error bowl</strong> <span class="muted">· drag to turn it</span></figcaption>
+        <canvas id="p3-bowl" class="bowl3d" tabindex="0" role="img" aria-label="Rotatable 3D view of the cost surface with the gradient descent path"></canvas>
+        <div class="mini-btns"><button type="button" class="linkish" id="p3-bowl-reset">Reset view</button> · <button type="button" class="linkish" id="p3-bowl-top">View from above</button></div></figure>
+      <figure><figcaption><strong>The same bowl, seen from above</strong> <span class="muted">· each ring is one error level</span></figcaption>
+        <div id="p3-ps-fig" class="svgbox"></div></figure>
+    </div>
+    <div class="legend ps-legend"><span class="legend-item"><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#F0E442" stroke="#131C26"/></svg> Start</span><span class="legend-item"><svg width="24" height="12"><line x1="0" x2="24" y1="6" y2="6" stroke="#F0E442" stroke-width="3"/></svg> Step downhill (solid)</span><span class="legend-item"><svg width="24" height="12"><line x1="0" x2="24" y1="6" y2="6" stroke="#D55E00" stroke-width="3" stroke-dasharray="5 3"/></svg> Step uphill: overshoot (dashed)</span><span class="legend-item"><svg width="14" height="14"><path d="M2,7H12M7,2V12" stroke="#E6EDF3" stroke-width="2.5"/></svg> Bottom: the best line</span><span class="legend-item"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#56B4E9" stroke-width="2.5"/></svg> Reached it (ring)</span><span class="legend-item"><svg width="14" height="14"><path d="M2,2L12,12M12,2L2,12" stroke="#D55E00" stroke-width="2.5"/></svg> Gave up: overshooting (X)</span><span class="legend-item"><svg width="14" height="14"><rect x="2" y="2" width="10" height="10" fill="none" stroke="#9FB0C2" stroke-width="2.5"/></svg> Ran out of steps (square)</span></div>
+    <div class="takeaway"><strong>What this shows</strong><p>Every pair of coefficients (β0, β1) has a cost C(β), and together they form a bowl; least squares picks the β at its bottom. Gradient descent reaches the same β by stepping downhill with step size η. Too small an η is slow, and too large an η overshoots and diverges.</p></div>
+    <details class="ps-more"><summary>Extras</summary>
+      <div class="ps-more-grid">
+        <label class="inline"><input type="checkbox" id="p3-ps-always" checked> Skip to the end <span class="caption">(ticked: the finished walk redraws whenever you change a setting; unticked: watch it with Run or Step once)</span></label>
+        <div><button type="button" class="secondary" id="p3-ps-answer">Show the answer</button></div>
+      </div>
+    </details>
+    <details class="ps-more"><summary>Show the math</summary>
+      <div id="p3-ps-formula" class="formula ps-formula"></div>
+      <p id="p3-ps-info"></p>
+      <p class="subhead"><strong>Error trace:</strong> how far above the bottom each step is (log scale: each gridline is 10 times the one below)</p>
+      <div id="p3-ps-trace" class="svgbox narrow"></div>
+      <p class="caption" id="p3-ps-trace-note"></p>
+      <p class="caption" id="p3-ps-count"></p>
+      <p class="caption">The rings are level curves of the cost C(β), the mean squared error on the training counties. Each step moves downhill by η times the slope (gradient). Income is standardized first, which turns a long narrow valley into a round bowl.</p>
+    </details>
+  </div>
+  __P3_CONTROLS__
+</div>
+<aside class="part-side"><div id="p3-mini" class="mini-bench"></div></aside>
+</section>
+
+<section class="part" id="part4">
+<div class="part-main">
+  <div class="task-label">Regression task</div>
+  <h2>Part 4. Tuning and regularizing each model</h2>
+  __P4_INTRO__
+
+  <div class="panel">
+    <h3>Tune or regularize one model at a time</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Model
+          <select id="p4-model">
+            <option value="poly">Optimal polynomial</option>
+            <option value="spline">Spline</option>
+            <option value="linear">Linear multivariate</option>
+            <option value="tree">Regression tree</option>
+          </select>
+        </label>
+        <fieldset class="method" id="p4-method-wrap">
+          <legend>Penalty</legend>
+          <label class="inline"><input type="radio" name="p4-method" value="ridge"> Ridge (squared coefficients)</label>
+          <label class="inline"><input type="radio" name="p4-method" value="lasso"> Lasso (absolute coefficients)</label>
+        </fieldset>
+        <label><span><span id="p4-slider-label">Penalty λ</span>: <span id="p4-slider-out"></span></span>
+          <input type="range" id="p4-slider" min="0" max="40" step="1">
+        </label>
+        <div id="p4-stop" class="stop-meter"></div>
+        <p class="rule" id="p4-rule"></p>
+        <div class="answer-bar" data-key="p4"></div>
+        <a href="#" class="restore" id="p4-restore">Restore defaults</a>
+        <p class="caption">The tuned value is the one with the lowest cross-validated error on the training partition, using the same folds as Part 3.</p>
+        <p class="holdout-rule"><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores appear only in the summary table below and the “report only” readout.</p>
+      </div>
+      <div class="figure">
+        <p class="subhead">Error against the tuning value</p><div id="p4-err-fig" class="svgbox solo"></div><div id="p4-err-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Blue is expected in-sample error and red is cross-validated error. Moving toward a simpler model (a larger λ, a shallower tree) raises in-sample error, while cross-validated error, our estimate of expected out-of-sample error, is lowest at the vertical line: that is the tuned value.</p></div>
+        <div class="try-line" id="exp-e13"><p><span class="tag do">Try this</span> Pick the regression tree and drag the maximum depth from 1 to 10. <button type="button" class="load" data-load="e13">Show me</button></p><details class="see"><summary>Answer</summary><p>Expected in-sample error keeps falling, but cross-validated error bottoms out at depth 4 (2.4501): deeper trees start fitting noise.</p></details></div>
+        <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p4-path-wrap" aria-controls="p4-path-wrap" aria-selected="true">Coefficient paths</button><button type="button" class="tab" role="tab" data-pane="p4-t-view" aria-controls="p4-t-view" aria-selected="false">The model at your setting</button><button type="button" class="tab" role="tab" data-pane="p4-map-panel" aria-controls="p4-map-panel" aria-selected="false">Penalty as a constraint</button></div>
+      <div class="tab-pane active" id="p4-path-wrap" role="tabpanel">
+        <div id="p4-path-fig" class="svgbox"></div><div id="p4-path-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Each line is one standardized coefficient β as λ grows. Ridge shrinks them all smoothly toward zero; lasso pushes some to exactly zero, which drops those inputs from the model.</p></div>
+</div>
+      <div class="tab-pane" id="p4-t-view" role="tabpanel">
+        <div id="p4-view-fig" class="svgbox"></div>
+        <div id="p4-view-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>The fitted model at the current slider setting, drawn over the data, so you can see what the tuning value does to the shape of the fit.</p></div>
+</div>
+      <div class="tab-pane" id="p4-map-panel" role="tabpanel"><h3 class="pane-title">The penalty as a constraint on the parameter space</h3>
+        <div id="p4-map-fig" class="svgbox narrow"></div>
+        <p id="p4-map-info"></p>
+        <div class="takeaway"><strong>What this shows</strong><p>Penalizing is the same as limiting how far β may move from zero: the circle (ridge) or diamond (lasso) is the allowed region, and the solution is where the lowest ring of C(β) touches it. A larger λ shrinks the region and pulls β toward the origin; lasso's corners can set a coefficient to exactly zero.</p></div>
+</div>
+    </div>
+        <div id="p4-now" class="stats"></div>
+      </div>
+    </div>
+  </div>
+
+
+
+  <div class="panel">
+    <h3>Summary: did tuning or regularization help?</h3>
+    <div id="p4-summary"></div>
+    <div class="takeaway"><strong>Why this matters</strong><p>Each model before and after tuning, scored on the same folds and the same holdout. Tuning has helped when it lowers cross-validated error; the before and after columns show whether the gain carried over to new counties.</p></div>
+  </div>
+  __P4_CONTROLS__
+</div>
+</section>
+
+<section class="part" id="part5">
+  <div class="task-label">Classification task</div>
+  <h2>Part 5. The data and its descriptive features</h2>
+  <!-- Part 5 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: hypothesis restated as the author actually held it, tab name comma; 'Going in,' dropped at the author's request). Do not edit. -->
+  <p class="author-text" id="own-5">Part 5 covers the student dropout data, with 4,424 students, 7 inputs known on enrollment day, and a yes/no dropout outcome. First- and second-semester grades, debtor status, and tuition status were removed because they are recorded after enrollment and would leak the answer. Use the Class balance chart and the four tabs (Distributions, By class, Two inputs, colored by class, and Correlation matrix) to check how groups differ. I expected younger students and students studying away from home to drop out more, but the data shows the opposite: older students drop out more (59.8% at ages 26 to 30 vs. 21.0% at 17 to 19) and students studying away from home drop out less (27.6% vs. 37.6%). Any model needs to beat the 67.9% baseline accuracy from always predicting stayed.</p>
+
+  <div class="panel">
+    <h3>Data card and variables</h3>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p5-t-card" aria-controls="p5-t-card" aria-selected="true">Data card</button><button type="button" class="tab" role="tab" data-pane="p5-t-vars" aria-controls="p5-t-vars" aria-selected="false">Variables</button></div>
+      <div class="tab-pane active" id="p5-t-card" role="tabpanel"><h3 class="pane-title">Data card</h3><div id="p5-card"></div></div>
+      <div class="tab-pane" id="p5-t-vars" role="tabpanel"><h3 class="pane-title">Variables</h3><div id="p5-vars"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Class balance</h3>
+    <div class="panel-body">
+      <div id="p5-balance" class="stats"></div>
+      <div class="figure"><div id="p5-balance-fig" class="svgbox narrow"></div></div>
+    </div>
+    <div class="takeaway"><strong>Why this matters</strong><p>About two in three students stayed (67.9%) and one in three dropped out. A model that always guesses "stayed" is already right 67.9% of the time, so a model's accuracy only means something if it beats that baseline.</p></div>
+  </div>
+
+  <div class="panel">
+    <h3>Explore the inputs</h3>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p5-t-dist" aria-controls="p5-t-dist" aria-selected="true">Distributions</button><button type="button" class="tab" role="tab" data-pane="p5-t-byclass" aria-controls="p5-t-byclass" aria-selected="false">By class</button><button type="button" class="tab" role="tab" data-pane="p5-t-sc" aria-controls="p5-t-sc" aria-selected="false">Two inputs, colored by class</button><button type="button" class="tab" role="tab" data-pane="p5-t-corr" aria-controls="p5-t-corr" aria-selected="false">Correlation matrix</button></div>
+      <div class="tab-pane active" id="p5-t-dist" role="tabpanel"><h3 class="pane-title">Distribution explorer</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Variable <select id="p5-dist-var"></select></label>
+        <p class="caption">Numeric variables draw a histogram with the mean (solid) and median (dashed); 0/1 variables draw a bar chart.</p>
+        <a href="#" class="restore" id="p5-dist-restore">Restore defaults</a>
+      </div>
+      <div class="figure"><div id="p5-dist-fig" class="svgbox"></div><div id="p5-dist-stats" class="stats"></div><div class="takeaway"><strong>What this shows</strong><p>Each input's spread across all 4,424 students. Look for skew, outliers, and 0/1 inputs that are nearly all one value, since those carry little information.</p></div></div>
+    </div>
+  </div>
+      <div class="tab-pane" id="p5-t-byclass" role="tabpanel"><h3 class="pane-title">Distributions by class</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Numeric input <select id="p5-byclass-var"></select></label>
+        <p class="caption">Each bar is the share of that class falling in the bin, so the two classes can be compared even though there are twice as many students who stayed.</p>
+        <a href="#" class="restore" id="p5-byclass-restore">Restore defaults</a>
+      </div>
+      <div class="figure"><div id="p5-byclass-fig" class="svgbox"></div><div id="p5-byclass-legend"></div><div id="p5-byclass-stats" class="stats"></div><div class="takeaway"><strong>What this shows</strong><p>The same input, split by class. Where the two shapes differ, the input carries information about who drops out; where they overlap, it adds little on its own.</p></div></div>
+    </div>
+  </div>
+      <div class="tab-pane" id="p5-t-sc" role="tabpanel"><h3 class="pane-title">Two inputs, colored by class</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Horizontal axis <select id="p5-sc-x"></select></label>
+        <label>Vertical axis <select id="p5-sc-y"></select></label>
+        <p class="caption">If the orange triangles and green dots sit in different areas, a boundary could separate them. Heavy overlap means no single line will classify everyone correctly.</p>
+        <a href="#" class="restore" id="p5-sc-restore">Restore defaults</a>
+      </div>
+      <div class="figure"><div id="p5-sc-fig" class="svgbox"></div><div id="p5-sc-legend"></div><div class="takeaway"><strong>What this shows</strong><p>Each student on two inputs, colored by class. Heavy overlap means no boundary can separate the classes cleanly, which caps the accuracy any model can reach.</p></div></div>
+    </div>
+  </div>
+      <div class="tab-pane" id="p5-t-corr" role="tabpanel"><h3 class="pane-title">Correlation matrix</h3>
+    <div class="corr-wrap"><div id="p5-corr" class="svgbox corr"></div></div>
+    <p class="caption">Pearson correlations among the output (dropout, 0/1) and the three numeric inputs (n = 4,424). Blue is positive, orange is negative, and a stronger colour means a stronger correlation. The 0/1 inputs are summarized in the table below instead, as dropout rates for each group.</p>
+    <div id="p5-binary" class="stats"></div>
+      <div class="takeaway"><strong>What this shows</strong><p>Straight-line association among dropout and the numeric inputs; the table covers the 0/1 inputs as dropout rates per group. No single correlation is close to ±1, so no one input predicts dropout well on its own.</p></div>
+</div>
+    </div>
+  </div>
+</section>
+
+<section class="part" id="part6">
+  <div class="task-label">Classification task</div>
+  <h2>Part 6. The model candidates</h2>
+  <!-- Part 6 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fix: the LPM's predictions, not its parameters, can leave 0 to 1). Do not edit. -->
+  <p class="author-text" id="own-6">Part 6 compares four models on the same 7 enrollment-day inputs to predict dropout probability: a linear probability model (8 parameters, but its predictions can go below 0 or above 1), logit (8 parameters, logistic S-curve), probit (8 parameters, normal S-curve), and k-nearest neighbors (k = 15 on standardized inputs). There are no controls to adjust here, just the candidates table, and a student is predicted to drop out when the probability is 50% or more. I picked kNN because it is intuitive and can bend around clusters of similar students instead of drawing one straight border. Expect M1 to M3 to behave similarly as close cousins, while kNN gives the real contrast that shows up on the Part 7 decision-region map.</p>
+  <div class="panel"><h3>The candidates</h3><div id="p6-table"></div></div>
+</section>
+
+<section class="part" id="part7">
+  <div class="task-label">Classification task</div>
+  <h2>Part 7. Partitioning, cross-validation and the benchmark table</h2>
+  <!-- Part 7 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: first sentence split, "diagnol" typo, CV on the training students, AUC prefers M3 named). Do not edit. -->
+  <p class="author-text" id="own-7">AUC measures how well each model ranks students across all thresholds, and the diagonal line on the ROC plot is a random guess, which every model beats. Part 7 runs the same 70/30 split of the 4,424 students at seed 381, with 5-fold cross-validation on the training students, scoring M1 to M4 on accuracy at the 50% threshold and on AUC in-sample, by cross-validation, and on the holdout. You can adjust the partition controls, switch the benchmark tabs (including the LPM out-of-range check), pick a model and threshold for the confusion matrix and ROC curves, and change axes, shading, or boundary overlays on the decision-regions map. At the default seed, M1 wins cross-validated accuracy at 71.68% (beating the 67.9% baseline by about 4 points), while AUC slightly prefers M3, so the two metrics disagree on the top spot. Lowering the threshold catches more dropouts (sensitivity up) at the cost of more false alarms (specificity down), and on the map M1 to M3 draw straight borders while kNN bends around local clusters.</p>
+
+  <div class="panel">
+    <h3>Partition the data</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Seed <input type="number" id="p7-seed" min="1" step="1"></label>
+        <label class="inline"><input type="checkbox" id="p7-lock"> Lock seed</label>
+        <button type="button" id="p7-repart">Re-partition</button>
+        <fieldset class="method">
+          <legend>Split method</legend>
+          <label class="inline"><input type="radio" name="p7-method" value="exact"> Exact: exactly the training share</label>
+          <label class="inline"><input type="radio" name="p7-method" value="coin"> Coin flip: each student has that chance</label>
+        </fieldset>
+        <label>Training share: <span id="p7-share-out"></span><input type="range" id="p7-share" min="50" max="90" step="1"></label>
+        <label>Number of folds K (2 to 20) <input type="number" id="p7-k" min="2" max="20" step="1"></label>
+        <p class="caption">Leave-one-out (K = n) is not offered here: with about 3,100 training students it would mean refitting every model 3,100 times.</p>
+        <button type="button" class="secondary" id="p7-download">Download training rows (CSV)</button>
+        <a href="#" class="restore" id="p7-restore">Restore defaults</a>
+      </div>
+      <div class="figure">
+        <p id="p7-counts" class="counts"></p>
+        <p id="p7-refit" class="refit-status"></p>
+        <div id="p7-part-fig" class="svgbox"></div>
+        <div id="p7-part-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Blue dots are the training students that fit and tune every model; red triangles are the holdout students. The same seed always gives the same split and folds as the R and Python scripts.</p></div>
+        <p class="holdout-rule"><strong>Holdout rule:</strong> the holdout rows never fit, choose or tune a model; they are scored once, at the end, to report expected out-of-sample error.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="p7-bench-panel">
+    <h3>Benchmark table</h3>
+    <p class="caption"><strong>Accuracy:</strong> share of students classified correctly (a predicted probability of 50% or more = dropout). <strong>AUC:</strong> the chance a random dropout gets a higher predicted probability than a random student who stayed (0.5 = guessing, 1 = perfect). Both appear in-sample, cross-validated and on the holdout. The model is chosen on cross-validated accuracy.</p>
+    <div id="p7-bench"></div>
+    <p id="p7-select"></p>
+    <p class="rule"><strong>Rule:</strong> the highest cross-validated accuracy at the 50% threshold. How each model is fitted: the LPM by least squares (one exact solution); logit and probit by iteratively reweighted least squares, stopping when no coefficient changes by more than 10<sup>−10</sup> relative to its size; kNN has nothing to fit, and students at exactly equal distance are taken in row order.</p>
+    <div class="answer-bar" data-key="p7sel"></div>
+    <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p7-t-bars" aria-controls="p7-t-bars" aria-selected="true">Accuracy and AUC by model</button><button type="button" class="tab" role="tab" data-pane="p7-t-lpm" aria-controls="p7-t-lpm" aria-selected="false">LPM's out-of-range predictions</button></div>
+      <div class="tab-pane active" id="p7-t-bars" role="tabpanel">
+    <div class="two-up">
+      <div><p class="subhead">Accuracy</p><div id="p7-bars-acc" class="svgbox"></div></div>
+      <div><p class="subhead">AUC</p><div id="p7-bars-auc" class="svgbox"></div></div>
+    </div>
+    <div id="p7-bars-legend"></div>
+    <div class="takeaway"><strong>What this shows</strong><p>Pick the model with the highest cross-validated accuracy. Accuracy counts correct calls at the 50% threshold, while AUC measures how well a model ranks dropouts above stayers across every threshold.</p></div>
+    <p class="caption">Different model families, not a complexity ladder, so they are compared side by side. The vertical axes start above zero so the differences are visible.</p>
+</div>
+      <div class="tab-pane" id="p7-t-lpm" role="tabpanel"><h3 class="pane-title">The linear probability model's out-of-range predictions</h3>
+    <div id="p7-lpm"></div>
+    <div class="takeaway"><strong>Why this matters</strong><p>A straight line has no floor or ceiling, so the linear probability model can predict "probabilities" below 0 or above 1. Logit and probit pass the score through an S-shaped curve that stays between 0 and 1.</p></div>
+</div>
+    </div>
+  </div>
+
+
+
+  <div class="panel">
+    <h3>Diagnostics on the holdout: confusion matrix and ROC curves</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Confusion matrix for
+          <select id="p7-cm-model">
+            <option value="lpm">M1 Linear probability</option>
+            <option value="logit" selected>M2 Logit</option>
+            <option value="probit">M3 Probit</option>
+            <option value="knn">M4 k-nearest neighbors</option>
+          </select>
+        </label>
+        <label>Threshold: <span id="p7-thr-out"></span><input type="range" id="p7-thr" min="0.01" max="0.99" step="0.01" value="0.5"></label>
+        <p class="caption">A student is called a dropout when the predicted probability is at or above the threshold. Lower it to catch more dropouts (sensitivity up) at the cost of more false alarms (specificity down). The dots on the ROC curves move with the slider.</p>
+        <a href="#" class="restore" id="p7-diag-restore">Restore defaults</a>
+      </div>
+      <div class="figure">
+        <div id="p7-cm" class="stats"></div>
+        <div id="p7-roc" class="svgbox roc"></div>
+        <div id="p7-roc-legend"></div>
+        <p class="caption">Each curve traces every threshold on the holdout students: the share of dropouts caught (true positive rate) against the share of stayers wrongly flagged (false positive rate). Higher and further left is better; the dashed diagonal is random guessing. AUC is the area under a curve. Dots: each model at the slider's threshold.</p>
+        <div class="takeaway"><strong>What this shows</strong><p>The confusion matrix counts right and wrong calls on the holdout students at your threshold; the ROC curve shows every threshold at once. Lowering the threshold catches more dropouts but also flags more students who would have stayed.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Decision regions on two inputs</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Horizontal axis <select id="p7-reg-x"></select></label>
+        <label>Vertical axis <select id="p7-reg-y"></select></label>
+        <label>Shade the regions of
+          <select id="p7-reg-model">
+            <option value="lpm">M1 Linear probability</option>
+            <option value="logit" selected>M2 Logit</option>
+            <option value="probit">M3 Probit</option>
+            <option value="knn">M4 k-nearest neighbors</option>
+          </select>
+        </label>
+        <span class="label">Overlay boundaries</span>
+        <label class="inline"><input type="checkbox" id="p7-reg-show-lpm"> M1 Linear probability</label>
+        <label class="inline"><input type="checkbox" id="p7-reg-show-logit" checked> M2 Logit</label>
+        <label class="inline"><input type="checkbox" id="p7-reg-show-probit" checked> M3 Probit</label>
+        <label class="inline"><input type="checkbox" id="p7-reg-show-knn" checked> M4 k-nearest neighbors</label>
+        <a href="#" class="restore" id="p7-reg-restore">Restore defaults</a>
+      </div>
+      <div class="figure"><div id="p7-reg-fig" class="svgbox"></div><div id="p7-reg-legend"></div><p class="caption" id="p7-reg-cap"></p><div class="takeaway"><strong>What this shows</strong><p>The shading shows where the chosen model would call a student a dropout on these two inputs, with the other inputs held at their training medians. Smooth one-score models draw straight borders; kNN's border bends around local clusters, which can mean fitting noise.</p></div></div>
+        <div class="try-line" id="exp-p7a"><p><span class="tag do">Try this</span> Switch <em>Shade the regions of</em> between M2 Logit and M4 k-nearest neighbors, then compare their holdout scores. <button type="button" class="load" data-load="p7a">Show me</button></p><details class="see"><summary>Answer</summary><p>Logit draws one straight border (sky-blue solid line); kNN bends around small clusters (off-white dash-dot line). The smoother logit scores higher on new students:</p><table class="data mini try-scores"><thead><tr><th>Holdout</th><th>Accuracy</th><th>AUC</th></tr></thead><tbody id="p7a-scores"><tr><td>M2 Logit</td><td>71.89%</td><td>0.722</td></tr><tr><td>M4 kNN (k = 15)</td><td>70.76%</td><td>0.697</td></tr></tbody></table><p class="caption"><span id="p7a-scores-note">Default partition (seed 381).</span> <a href="#p7-bench-panel" class="back-link">↑ Back to the Part 7 benchmark table</a></p></details></div>
+    </div>
+  </div>
+</section>
+
+<section class="part" id="part8">
+  <div class="task-label">Classification task</div>
+  <h2>Part 8. Tuning and regularizing each model</h2>
+  <!-- Part 8 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: λ for "lambda", "drops by 0.08 to 0.30 points", "tuned kNN does best"). Do not edit. -->
+  <p class="author-text" id="own-8">Part 8 tunes each classifier on the Part 7 folds using cross-validated accuracy (same as lowest misclassification rate, 1 minus accuracy), with ridge and lasso penalties (λ) on the LPM and logit, and neighbor count k on kNN. Probit is not tuned because standard R and Python penalized-regression tools do not offer a penalized probit, and it fits almost the same curve as logit. Use the Model menu, Penalty choice, slider, "where to stop" box, and the two tabs (holdout ROC at your setting and coefficient paths for penalized models). Penalties barely move the LPM or logit (holdout accuracy drops by 0.08 to 0.30 points) because 8 parameters on 3,097 training students are already stable, while kNN improves from 70.76% to 71.67% at k = 49 (holdout AUC 0.697 to 0.704, still behind logit's 0.722). After tuning, the cross-validated accuracy ranking flips from M1 &gt; M2 &gt; M3 &gt; M4 to M4 &gt; M1 &gt; M2 &gt; M3, showing tuned kNN does best at the 50% cutoff even though it still ranks students worse overall.</p>
+  <p id="p8-status" class="muted"></p>
+
+  <div class="panel">
+    <h3>Tune or regularize one model at a time</h3>
+    <div class="panel-body">
+      <div class="controls">
+        <label>Model
+          <select id="p8-model">
+            <option value="lpm">M1 Linear probability</option>
+            <option value="logit">M2 Logit</option>
+            <option value="knn">M4 k-nearest neighbors</option>
+          </select>
+        </label>
+        <p class="caption">M3 Probit is not tuned; the summary table below explains why.</p>
+        <fieldset class="method" id="p8-method-wrap">
+          <legend>Penalty</legend>
+          <label class="inline"><input type="radio" name="p8-method" value="ridge"> Ridge (squared coefficients)</label>
+          <label class="inline"><input type="radio" name="p8-method" value="lasso"> Lasso (absolute coefficients)</label>
+        </fieldset>
+        <label><span><span id="p8-slider-label">Penalty λ</span>: <span id="p8-slider-out"></span></span>
+          <input type="range" id="p8-slider" min="0" max="40" step="1">
+        </label>
+        <div id="p8-stop" class="stop-meter"></div>
+        <p class="rule" id="p8-rule"></p>
+        <div class="answer-bar" data-key="p8"></div>
+        <a href="#" class="restore" id="p8-restore">Restore defaults</a>
+        <ul class="note-list caption">
+          <li><strong>Tuned value</strong> = highest cross-validated accuracy on the Part 7 folds (ties: higher cross-validated AUC, then more regularization).</li>
+          <li><strong>LPM:</strong> penalty added to the squared error. <strong>Logit:</strong> added to the cross-entropy. Inputs standardized; intercept not penalized.</li>
+          <li><strong>kNN:</strong> more neighbors = a smoother, more regularized model.</li></ul>
+        <p class="holdout-rule"><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores appear only in the summary table below and the “report only” readout.</p>
+      </div>
+      <div class="figure">
+        <p class="subhead">Error against the tuning value</p><div id="p8-err-fig" class="svgbox solo"></div><div id="p8-err-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Error here is the misclassification rate (1 − accuracy): blue (solid) in-sample, red (dashed) cross-validated, against λ or k. The vertical line marks the setting with the highest cross-validated accuracy, our best estimate of the lowest expected out-of-sample error.</p></div>
+        <p class="caption" id="p8-err-note"></p>
+        <div class="try-line" id="exp-p8a"><p><span class="tag do">Try this</span> Choose M4 k-nearest neighbors and move k from 15 to 49, then read holdout accuracy and AUC in the table below. <button type="button" class="load" data-load="p8a">Show me</button></p><details class="see"><summary>Answer</summary><p>Cross-validation picks k = 49. Holdout accuracy rises from 70.76% to 71.67% and holdout AUC from 0.697 to 0.704, still below the logit's 0.722.</p></details></div>
+        <div class="tabset">
+      <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p8-t-roc" aria-controls="p8-t-roc" aria-selected="true">Holdout ROC at your setting</button><button type="button" class="tab" role="tab" data-pane="p8-path-wrap" aria-controls="p8-path-wrap" aria-selected="false">Coefficient paths</button></div>
+      <div class="tab-pane active" id="p8-t-roc" role="tabpanel">
+        <div id="p8-roc" class="svgbox roc"></div>
+        <div id="p8-roc-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>The tuned model's ROC curve on the holdout students, against the untuned Part 7 version (dashed). A curve that sits higher and further left ranks dropouts better at every threshold.</p></div>
+</div>
+      <div class="tab-pane" id="p8-path-wrap" role="tabpanel">
+        <div id="p8-path-fig" class="svgbox"></div><div id="p8-path-legend"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>Each line is one standardized coefficient β as λ grows; the intercept is not penalized. Lasso sets weak inputs to exactly zero, while ridge only shrinks them.</p></div>
+</div>
+    </div>
+        <div id="p8-now" class="stats"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Summary: did tuning or regularization help?</h3>
+    <div id="p8-summary"></div>
+    <div class="takeaway"><strong>Why this matters</strong><p>Each model before and after tuning, on the same folds and holdout. Tuning has helped when it raises cross-validated accuracy; the before and after columns show whether that gain carried over to new students.</p></div>
+  </div>
+</section>
+
+<section class="part" id="part9">
+  <div class="task-label">Closing</div>
+  <h2>Part 9. What the two tasks had in common, and recommendations</h2>
+  <!-- Part 9 closing: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: "about 0.2 points", the county recommendation states why it departs from the default-seed CV winner, and the student recommendation rests on cross-validation with the holdout AUC reported, not used to choose). Do not edit. -->
+  <p class="author-text" id="own-9">Both tasks followed the same workflow on one seed and one set of folds, had nearly tied top models (within 0.003 years in regression and within about 0.2 points of accuracy in classification), showed little gain from tuning the simple models (λ near 0 and minimal holdout change), and saw flexible models drop from in-sample to out-of-sample (the tree went from 2.30 to 2.52 RMSE, and kNN went from 74.6% to 70.8% accuracy). They differed in outcome type and signal strength: income alone strongly tracks life expectancy (r = 0.70), while enrollment-day facts beat guessing "stayed" by only about 4 points, my expectations held for counties but flipped for students, accuracy and AUC disagreed on the top classifier, and tuning flipped the ranking only in classification (kNN moved from last to first in cross-validated accuracy). For counties, cross-validation picks the spline at the default seed, but I recommend the linear multivariate model (or the spline if you want a curve), since the top models are within days of each other, the linear model wins cross-validation on about two-thirds of seeds, and simplicity helps. For students, the selection rule picks M1, but I recommend logit, since it is essentially tied with M1 on cross-validated accuracy and AUC and stays inside 0 to 1, while tuned kNN is better only at the 50% cutoff; on the holdout, logit reaches 0.722 AUC. Next, I would add county-level health care access measures like doctors per resident and preventable hospital stays.</p>
+  <h3>Data sources and credits</h3>
+  <ul class="note-list">
+    <li><strong>Counties:</strong> University of Wisconsin Population Health Institute. County Health Rankings &amp; Roadmaps. www.countyhealthrankings.org. 2025 Annual Data Release (<code>analytic_data2025_v3.csv</code>). Used here for non-commercial, educational purposes under the CHR&amp;R terms of use; no endorsement by CHR&amp;R or UW–Madison is implied.</li>
+    <li><strong>Students:</strong> Realinho, V., Vieira Martins, M., Machado, J., &amp; Baptista, L. Predict Students' Dropout and Academic Success. UCI Machine Learning Repository, dataset 697 (archive.ics.uci.edu/dataset/697). Licensed CC BY 4.0. Described in Realinho et al. (2022), <em>Data</em> 7(11), 146, doi:10.3390/data7110146.</li>
+  </ul>
+  <h3>Replication scripts</h3>
+  <p>Two complete scripts re-estimate every model on this page from the cleaned data: <code>scripts/replication.R</code> (base R) and <code>scripts/replication.py</code> (numpy and pandas).</p>
+  <ul class="note-list">
+    <li><strong>Inputs.</strong> The cleaned data (<code>county_health_clean.csv</code>, <code>dropout_clean.csv</code>); the two partition files from the download buttons in Parts 3 and 7, named like <code>regression_partition_exact_seed381_train70_K5.csv</code> and <code>classification_partition_exact_seed381_train70_K5.csv</code> (one line per row: row number, set, fold); and this page's numbers, <code>page_values.csv</code>, from the button below.</li>
+    <li><strong>Where to put them.</strong> Either the repository layout (<code>buan381-project/data/clean/</code>, <code>data/partitions/</code>, <code>data/page_values.csv</code>, with the scripts in <code>scripts/</code>) or one flat folder holding the script and all the files. Each script looks in the repository layout first, then in its own folder, then in the folder you run it from, accepts any partition file whose name starts with <code>regression_partition</code> or <code>classification_partition</code>, prints exactly which files it used, and writes its values to <code>output/</code>.</li>
+    <li><strong>What they reproduce.</strong> The descriptive statistics; every coefficient and every in-sample, cross-validated and holdout error in Parts 2 to 4; every accuracy, AUC and holdout confusion matrix in Parts 6 and 7; and every tuning result in Parts 4 and 8: 350 numbers. The spline uses <strong>3 interior knots</strong> by default on this page and in both scripts (<code>SPLINE_KNOTS = 3</code>); Part 4 tunes 1 to 10 knots.</li>
+    <li><strong>Result at the default settings</strong> (seed 381, exact 70/30 split, K = 5): both scripts match all 350 of this page's numbers, with <strong>0 differences beyond three significant digits</strong> (the largest gap is below 0.00000001). R and Python agree with each other on all 350, and at λ = 0 every penalized model reproduces its unpenalized coefficients.</li>
+    <li><strong>Other settings.</strong> Change the seed, split method, training share or K, download the two partition files and this page's numbers again, and rerun: the scripts read K from the fold column. Checked: seed 7 with K = 10 also matches all 350. Leave-one-out is not supported by the scripts. Without partition files, they rebuild the default partition with this page's own random number generator.</li>
+  </ul>
+  <p><button type="button" id="dl-values">Download every number on this page (CSV)</button> <span id="dl-status" class="caption"></span></p>
+  <p class="script-bar"><strong>R</strong> (base R only): <button type="button" class="secondary dl-script" data-src="src-r" data-name="replication.R">Download replication.R</button> <button type="button" class="secondary copy-script" data-src="src-r">Copy</button> <span class="caption copy-status"></span></p>
+  <details class="code"><summary>R script (scripts/replication.R)</summary><pre id="src-r">__R_SCRIPT__</pre></details>
+  <p class="script-bar"><strong>Python</strong> (numpy and pandas): <button type="button" class="secondary dl-script" data-src="src-py" data-name="replication.py">Download replication.py</button> <button type="button" class="secondary copy-script" data-src="src-py">Copy</button> <span class="caption copy-status"></span></p>
+  <details class="code"><summary>Python script (scripts/replication.py)</summary><pre id="src-py">__PY_SCRIPT__</pre></details>
+
+  <details class="submit-check">
+    <summary>Before you submit: author checklist</summary>
+    <p class="caption">A reminder for the author; it does not change anything on the page.</p>
+    <ul class="checklist">
+      <li><label><input type="checkbox"> <strong>Your writing is done:</strong> Parts 0 to 9 and the spline explanation are in the green boxes.</label></li>
+      <li><label><input type="checkbox"> <strong>Byline:</strong> done (Andrew Lennon · Professor Dr. Steven Levkoff · BUAN 381).</label></li>
+      <li><label><input type="checkbox"> <strong>Data terms and privacy:</strong> confirm the County Health Rankings terms allow republishing the cleaned county file on a public site, confirm the license on the UCI dataset page and credit both sources, and confirm neither file contains personal identifiers.</label></li>
+      <li><label><input type="checkbox"> <strong>Acceptance tests:</strong> open <code>index.html</code> offline (file://) and check the browser console shows no errors; reload with the same seed and get the same numbers; run both scripts (0 differences, R and Python agree, λ = 0 check); and check every number quoted in your own text matches the page.</label></li>
+      <li><label><input type="checkbox"> <strong>GitHub:</strong> push to a public repository with <code>index.html</code> at the top level, turn on GitHub Pages, and open both links (the repository URL and the Pages URL) in a private browser window.</label></li>
+    </ul>
+  </details>
+  <p class="caption"><strong>To run:</strong> <code>Rscript scripts/replication.R</code> or <code>python scripts/replication.py</code> from the repository folder (or <code>Rscript replication.R</code> / <code>python replication.py</code> inside a flat folder). Each prints the files it used, then its value, this page's value and the difference for all 350 numbers, flags any that differ beyond three significant digits, and compares with the other script's output if that has been run.</p>
+</section>
+
+</main>
+
+<footer class="site">
+  Data: University of Wisconsin Population Health Institute, County Health Rankings &amp; Roadmaps 2025, www.countyhealthrankings.org ·
+  Realinho, Vieira Martins, Machado and Baptista, "Predict Students' Dropout and Academic Success," UCI Machine Learning Repository (2021), CC BY 4.0.
+</footer>
+
+<script>
+"use strict";
+/* ---------- Embedded data (generated from data/clean/*.csv) ---------- */
+const COUNTY = __COUNTY__;
+const DROPOUT = __DROPOUT__;
+
+/* Turn {cols, rows} into an array of row objects. */
+function toRecords(ds) {
+  return ds.rows.map(r => Object.fromEntries(ds.cols.map((c, i) => [c, r[i]])));
+}
+const REG = toRecords(COUNTY);
+const CLS = toRecords(DROPOUT);
+
+console.log(`County Health Rankings (regression): ${REG.length} rows, ${COUNTY.cols.length} columns`);
+console.log(`Dropout (classification): ${CLS.length} rows, ${DROPOUT.cols.length} columns`);
+
+__APP_JS__
+
+renderPart1();
+renderPart3Partition();
+renderPart3Bench();
+renderPart2();
+setupBowl(); renderPart3Param();
+renderPart4();
+setupLab();
+renderPart5();
+renderPart7();
+renderPart8(); setupExport(); setupChartHover(); setupReveal(); setupEli5(__ELI5_JSON__); setupNumberBoxes(); setupActiveNav(); setupTabs(); setupAffordances();
+</script>
+</body>
+</html>
