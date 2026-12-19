@@ -144,7 +144,7 @@ function setupAffordances() {
   const holder = el => el.type === 'radio' ? (el.closest('fieldset') || el.parentElement)
     : (el.closest('label') || (el.id && document.querySelector(`label[for="${el.id}"]`)) || el.parentElement);
   let defaults = null;
-  const restores = [...document.querySelectorAll('a.restore')].map(a => ({ a, scope: a.closest('.controls, .filterbar-inline, .panel') }));
+  const restores = [...document.querySelectorAll('a.restore')].map(a => ({ a, scope: (a.dataset.scope && document.getElementById(a.dataset.scope)) || a.closest('.controls, .filterbar-inline, .panel') }));
   const refresh = () => {
     if (!defaults) return;
     const changed = ctls.filter((el, i) => val(el) !== defaults[i]);   /* no per-control flags: only Restore defaults lights up */

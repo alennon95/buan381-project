@@ -509,6 +509,16 @@ body.quiz-on .quiz-q { background: rgba(86,180,233,.16); border-color: #56B4E9; 
 body.quiz-on .quiz-q .q-on { display: block; color: var(--ink); }
 body.quiz-on .quiz-q .q-off { display: none; }
 @media print { .quiz-q { background: none; } .quiz-q .q-tag { background: none; color: inherit; border: 1px solid #94A3B8; } .quiz-q .q-on { display: none !important; } }
+
+/* curve picker: a row of cards right above the chart */
+.curve-bar { margin: 0 0 10px; }
+.curve-bar-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.curve-bar-head .caption { margin: 0; font-size: 12.5px; }
+.curve-bar-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.curve-bar-row .curve-pick { display: flex; gap: 6px; align-items: flex-start; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ctl-surface); cursor: pointer; font-weight: 600; font-size: 13.5px; }
+.curve-bar-row .curve-pick:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+.curve-bar-row .curve-pick .errs { font-weight: 400; font-size: 11.5px; line-height: 1.35; }
+@media (max-width: 900px) { .curve-bar-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -755,17 +765,20 @@ body.quiz-on .quiz-q .q-off { display: none; }
         <div id="p3-knot-stop" class="stop-meter"></div>
         <p class="rule"><strong>Rule:</strong> the number of bend points (1 to 5) with the lowest cross-validated error.</p>
         <div class="answer-bar" data-key="p3knots"></div>
-        <span class="label">Show fitted curve</span>
-        <span class="caption">Next to each: in-sample, <strong>cross-validated</strong> (the one to compare) and holdout error, RMSE in years</span>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg1"> <span>Degree 1<span class="errs" id="p3-err-deg1"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg2" checked> <span>Degree 2<span class="errs" id="p3-err-deg2"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg3"> <span>Degree 3<span class="errs" id="p3-err-deg3"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg4"> <span>Degree 4<span class="errs" id="p3-err-deg4"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-spline" checked> <span>Spline<span class="errs" id="p3-err-spline"></span></span></label>
         <p class="caption">Changing the bend points refits the spline everywhere in Part 3, including its row in the benchmark table.</p>
-        <a href="#" class="restore" id="p3-curves-restore">Restore defaults</a>
+        <a href="#" class="restore" id="p3-curves-restore" data-scope="p3-t-curves">Restore defaults</a>
       </div>
       <div class="figure">
+        <div class="curve-bar">
+        <div class="curve-bar-head"><span class="label">Show fitted curves: tick any combination</span><span class="caption">Under each: in-sample, <strong>cross-validated</strong> (the one to compare), holdout; RMSE in years</span></div>
+        <div class="curve-bar-row">
+          <label class="curve-pick"><input type="checkbox" id="p3-show-deg1"> <span>Degree 1<span class="errs" id="p3-err-deg1"></span></span></label>
+          <label class="curve-pick"><input type="checkbox" id="p3-show-deg2" checked> <span>Degree 2<span class="errs" id="p3-err-deg2"></span></span></label>
+          <label class="curve-pick"><input type="checkbox" id="p3-show-deg3"> <span>Degree 3<span class="errs" id="p3-err-deg3"></span></span></label>
+          <label class="curve-pick"><input type="checkbox" id="p3-show-deg4"> <span>Degree 4<span class="errs" id="p3-err-deg4"></span></span></label>
+          <label class="curve-pick"><input type="checkbox" id="p3-show-spline" checked> <span>Spline<span class="errs" id="p3-err-spline"></span></span></label>
+        </div>
+        </div>
         <div id="p3-curves-fig" class="svgbox"></div>
         <div id="p3-curves-legend"></div>
         <p class="caption" id="p3-knot-list"></p>
@@ -3612,7 +3625,7 @@ function renderCurves() {
   const lines = [], legend = [];
   for (const id of ['deg1', 'deg2', 'deg3', 'deg4', 'spline']) {
     document.getElementById(`p3-err-${id}`).innerHTML =
-      `in-sample ${fmt(r[id].ins, 3)} · <b class="cv-num">cross-validated ${fmt(r[id].cv, 3)}</b> · holdout ${fmt(r[id].ho, 3)}`;
+      `in-sample ${fmt(r[id].ins, 3)}<br><b class="cv-num">cross-val. ${fmt(r[id].cv, 3)}</b><br>holdout ${fmt(r[id].ho, 3)}`;
     const cb = document.getElementById(`p3-show-${id}`);
     if (!cb.checked) continue;
     const m = r[id].model;
@@ -5637,7 +5650,7 @@ function setupAffordances() {
   const holder = el => el.type === 'radio' ? (el.closest('fieldset') || el.parentElement)
     : (el.closest('label') || (el.id && document.querySelector(`label[for="${el.id}"]`)) || el.parentElement);
   let defaults = null;
-  const restores = [...document.querySelectorAll('a.restore')].map(a => ({ a, scope: a.closest('.controls, .filterbar-inline, .panel') }));
+  const restores = [...document.querySelectorAll('a.restore')].map(a => ({ a, scope: (a.dataset.scope && document.getElementById(a.dataset.scope)) || a.closest('.controls, .filterbar-inline, .panel') }));
   const refresh = () => {
     if (!defaults) return;
     const changed = ctls.filter((el, i) => val(el) !== defaults[i]);   /* no per-control flags: only Restore defaults lights up */

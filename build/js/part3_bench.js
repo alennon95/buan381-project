@@ -182,7 +182,7 @@ function renderCurves() {
   const lines = [], legend = [];
   for (const id of ['deg1', 'deg2', 'deg3', 'deg4', 'spline']) {
     document.getElementById(`p3-err-${id}`).innerHTML =
-      `in-sample ${fmt(r[id].ins, 3)} · <b class="cv-num">cross-validated ${fmt(r[id].cv, 3)}</b> · holdout ${fmt(r[id].ho, 3)}`;
+      `in-sample ${fmt(r[id].ins, 3)}<br><b class="cv-num">cross-val. ${fmt(r[id].cv, 3)}</b><br>holdout ${fmt(r[id].ho, 3)}`;
     const cb = document.getElementById(`p3-show-${id}`);
     if (!cb.checked) continue;
     const m = r[id].model;
