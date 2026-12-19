@@ -543,6 +543,8 @@ table.cm-fixed { table-layout: fixed; width: 100%; }
 .reg-key-bar { width: 220px; height: 12px; border-radius: 3px; background: linear-gradient(90deg, rgba(0,158,115,.85), rgba(0,158,115,.06) 50%, rgba(230,159,0,.06) 50%, rgba(230,159,0,.85)); border: 1px solid var(--line); }
 .reg-key-ticks { display: flex; justify-content: space-between; width: 220px; font-size: 11px; order: 3; margin-left: auto; }
 .reg-key { display: grid; grid-template-columns: max-content 220px; justify-content: start; column-gap: 10px; row-gap: 2px; } .reg-key-ticks { grid-column: 2; margin: 0; }
+
+table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.shaded td { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -1140,7 +1142,7 @@ table.cm-fixed { table-layout: fixed; width: 100%; }
         <a href="#" class="restore" id="p7-reg-restore">Restore defaults</a>
       </div>
       <div class="figure"><div id="p7-reg-fig" class="svgbox"></div><div id="p7-reg-legend"></div><p class="caption" id="p7-reg-cap"></p><div class="takeaway"><strong>What this shows</strong><p>This map shows how a model behaves, not how well it scores (that is the ROC curve's job). The line is where the model switches from "stays" to "drops out" at the 50% threshold. Smooth one-score models draw straight borders; kNN's border bends around local clusters, which can mean fitting noise.</p></div></div>
-        <div class="try-line" id="exp-p7a"><p><span class="tag do">Try this</span> Switch <em>Shade the regions of</em> between M2 Logit and M4 k-nearest neighbors, then compare their holdout scores. <button type="button" class="load" data-load="p7a">Show me</button></p><details class="see"><summary>Answer</summary><p>Logit draws one straight border (sky-blue solid line); kNN bends around small clusters (off-white dash-dot line). The smoother logit scores higher on new students:</p><table class="data mini try-scores"><thead><tr><th>Holdout</th><th>Accuracy</th><th>AUC</th></tr></thead><tbody id="p7a-scores"><tr><td>M2 Logit</td><td>71.89%</td><td>0.722</td></tr><tr><td>M4 kNN (k = 15)</td><td>70.76%</td><td>0.697</td></tr></tbody></table><p class="caption"><span id="p7a-scores-note">Default partition (seed 381).</span> <a href="#p7-bench-panel" class="back-link">↑ Back to the Part 7 benchmark table</a></p></details></div>
+        <div class="try-line" id="exp-p7a"><p><span class="tag do">Try this</span> Switch <em>Shade the regions of</em> between M2 Logit and M4 k-nearest neighbors, then compare their holdout scores in the table under the map. <button type="button" class="load" data-load="p7a">Show me</button></p><details class="see"><summary>Answer</summary><p>Logit draws one straight border (sky-blue solid line); kNN bends around small clusters (off-white dash-dot line). The smoother logit scores higher on new students:</p><table class="data mini try-scores"><thead><tr><th>Holdout</th><th>Accuracy</th><th>AUC</th></tr></thead><tbody id="p7a-scores"><tr><td>M2 Logit</td><td>71.89%</td><td>0.722</td></tr><tr><td>M4 kNN (k = 15)</td><td>70.76%</td><td>0.697</td></tr></tbody></table><p class="caption"><span id="p7a-scores-note">Default partition (seed 381).</span> <a href="#p7-bench-panel" class="back-link">↑ Back to the Part 7 benchmark table</a></p></details></div>
     </div>
   </div>
 </section>

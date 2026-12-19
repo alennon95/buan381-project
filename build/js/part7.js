@@ -234,7 +234,10 @@ function renderRegions() {
     `<strong>Why the shapes differ:</strong> M1, M2 and M3 turn the inputs into one smooth score, so their boundaries are straight lines here. kNN looks only at the ${KNN_DEFAULT} nearest students, so its boundary bends around local clusters. A missing line means that model predicts the same class everywhere on the map.`;
   const key = `<div class="reg-key"><span>Predicted chance of dropout:</span><span class="reg-key-bar"></span><span class="reg-key-ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></span></div>`;
   const pts = document.getElementById('p7-reg-show-pts').checked ? [{ label: 'Training student who stayed', color: CLASS_COLORS[0], shape: 'dot' }, { label: 'Training student who dropped out', color: CLASS_COLORS[1], shape: 'triangle' }] : [];
-  document.getElementById('p7-reg-legend').innerHTML = key + legendHTML(['lpm', 'logit', 'probit', 'knn'].filter(m => document.getElementById(`p7-reg-show-${m}`).checked).map(m => ({ label: `${MODEL_NAMES[m]} boundary (50%)`, color: MODEL_COLORS[m], shape: 'line', dash: MODEL_DASH[m] })).concat(pts));
+  const shown = ['lpm', 'logit', 'probit', 'knn'].filter(m => document.getElementById(`p7-reg-show-${m}`).checked);
+  const scoreRows = ['lpm', 'logit', 'probit', 'knn'].filter(m => m === shade || shown.includes(m)).map(m => `<tr${m === shade ? ' class="shaded"' : ''}><td>${MODEL_NAMES[m]}${m === shade ? ' <span class="muted">(shaded)</span>' : ''}</td><td class="num">${fmt(100 * r[m].ho.acc, 2)}%</td><td class="num">${fmt(r[m].ho.auc, 3)}</td></tr>`).join('');
+  const scores = `<table class="data mini reg-scores"><thead><tr><th>Holdout scores (models on the map)</th><th>Accuracy</th><th>AUC</th></tr></thead><tbody>${scoreRows}</tbody></table>`;
+  document.getElementById('p7-reg-legend').innerHTML = key + legendHTML(shown.map(m => ({ label: `${MODEL_NAMES[m]} boundary (50%)`, color: MODEL_COLORS[m], shape: 'line', dash: MODEL_DASH[m] })).concat(pts)) + scores;
 }
 
 function logClassification() {
