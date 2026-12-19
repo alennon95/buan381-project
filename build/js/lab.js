@@ -25,7 +25,7 @@ function p4Set(model, method, idx) {
 }
 
 const LOADERS = {
-  p7a: () => { const s = document.getElementById('p7-reg-model'); s.value = s.value === 'logit' ? 'knn' : 'logit'; s.dispatchEvent(new Event('change')); goTo('p7-reg-fig'); },
+  p7a: () => { const s = document.getElementById('p7-reg-model'); s.value = s.value === 'logit' ? 'knn' : 'logit'; document.getElementById('p7-reg-show-knn').checked = true; s.dispatchEvent(new Event('change')); goTo('p7-reg-fig'); },
   p8a: () => { if (!CLS_TUNE) return; P8.touched = true; P8.model = 'knn'; P8.idx.knn = 49; syncP8(); renderP8Main(); goTo('p8-err-fig'); },
   p3d: () => {
     regSplit(); ['deg1', 'deg2', 'deg3', 'deg4'].forEach(d => setCheck(`p3-show-${d}`, false)); setCheck('p3-show-spline', true);
