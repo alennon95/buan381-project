@@ -53,7 +53,7 @@ At the default settings (seed 381, exact 70/30 split, K = 5 folds, spline with 3
 
 ## Data sources and credits
 
-- **County Health Rankings & Roadmaps.** University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps. www.countyhealthrankings.org. 2025 Annual Data Release (`analytic_data2025_v3.csv`). Used for non-commercial, educational purposes under the CHR&R terms of use (www.countyhealthrankings.org/terms-use); no endorsement by CHR&R or UW–Madison is implied.
-- **Predict Students' Dropout and Academic Success.** Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. UCI Machine Learning Repository, dataset 697 (archive.ics.uci.edu/dataset/697). Licensed CC BY 4.0. Described in Realinho et al. (2022), *Data* 7(11), 146, doi:10.3390/data7110146.
+- **County Health Rankings & Roadmaps.** University of Wisconsin Population Health Institute. County Health Rankings & Roadmaps. [www.countyhealthrankings.org](https://www.countyhealthrankings.org). 2025 Annual Data Release (`analytic_data2025_v3.csv`). Used for non-commercial, educational purposes under the [CHR&R terms of use](https://www.countyhealthrankings.org/terms-use); no endorsement by CHR&R or UW–Madison is implied.
+- **Predict Students' Dropout and Academic Success.** Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. UCI Machine Learning Repository, [dataset 697](https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success). Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Described in Realinho et al. (2022), *Data* 7(11), 146, [doi:10.3390/data7110146](https://doi.org/10.3390/data7110146).
 
 Neither dataset contains personal identifiers: one row is a county or an anonymized student record.
