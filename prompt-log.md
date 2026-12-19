@@ -2,6 +2,8 @@
 
 The prompts sent to Claude that produced the final page, scripts and data, in order. Assistant: Claude (claude.ai).
 
+This is a summarized log: each entry records what was asked and what changed, in the order it happened, rather than the full chat messages word for word. Corrections are kept in, including places where Claude was wrong and fixed its own work.
+
 ## Dataset selection and cleaning (Step 1)
 
 1. Shared the project instructions and asked Claude to read them.
@@ -396,3 +398,9 @@ The prompts sent to Claude that produced the final page, scripts and data, in or
 77. Asked why the Part 3 fitted-curves chart opened with degrees 1 and 3 and the spline. They were a display default, not a selection. The author pointed out that degree 2 (the optimal polynomial, the spline's Segment 2 opponent) must be shown at a minimum. Claude made all five curves (degrees 1–4 and the spline) the default, which includes degree 2 and meets the guide's "each polynomial's fitted curve", and made Restore defaults bring back all five. Checks: all five on load; unticking lights up Restore, and Restore brings back all five; no errors; the 350 numbers are unchanged.
 78. The author preferred only the two best curves by default. Changed the Part 3 fitted-curves default to degree 2 (the optimal polynomial) and the spline (the lowest cross-validated error at seed 381); degrees 1, 3 and 4 stay available by checkbox, and Restore defaults returns to degree 2 and the spline. Checks: correct default and legend; ticking others lights up Restore, and Restore resets; no errors; the 350 numbers are unchanged.
 79. Publishing (Step 7). The author renamed the empty repository alennon95/BUAN-381 to buan381-project, as the guide asks. Claude cloned it and committed the project in the guide's layout (index.html at the top level, README.md, codebook.md, prompt-log.md, data/ with raw and cleaned files, the partitions and page_values.csv, scripts/, and build/ for the page source; output/ and __pycache__ excluded via .gitignore). The raw County Health Rankings file is included with the CHR&R citation, as Claude proposed and the author did not object. The first push was refused because the Claude GitHub App had no access to the renamed repository. The author granted access and the push succeeded. README updated with the repository and live-page links. Remaining: turn on GitHub Pages (Settings → Pages → main, /(root)) and check the live page.
+80. Asked for a pre-submission review of weak spots, then asked Claude to fix them. Fixes:
+    - the probit reason: the page and the Part 8 text said R and Python penalized-regression tools offer no penalized probit, but R's glmnet can fit one (since version 4.0, family = binomial(link = "probit")); the guide's tuning table allows "if your tools do not support them, say so", so the reason now says that the page's own code and the replication scripts do not include one;
+    - the byline: the doubled title became "Dr. Steven Levkoff", with the course left to the header line ("BUAN / ECON 381");
+    - a note at the top of this log saying it is a summarized log;
+    - the "1% near-tie" rule was checked against the textbook one-standard-error rule: both pick degree 2 at seed 381, and degree 2 on 492 to 498 of 500 seeds.
+    Nothing in the math, data or scripts changed.

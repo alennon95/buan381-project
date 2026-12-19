@@ -1,6 +1,6 @@
 # Selecting a Predictive Model: County Life Expectancy and Student Dropout
 
-**Andrew Lennon · Professor Dr. Steven Levkoff · BUAN 381**
+**Andrew Lennon · Dr. Steven Levkoff · BUAN / ECON 381**
 
 An interactive, single-page activity that teaches model selection on two prediction problems:
 

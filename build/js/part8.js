@@ -156,7 +156,7 @@ function renderP8Summary() {
   for (const [m, nm] of [['lpm', 'M1 Linear probability'], ['logit', 'M2 Logit']]) for (const meth of ['ridge', 'lasso']) {
     const T = R[m][meth]; rows.push({ nm, what: `${meth === 'ridge' ? 'Ridge' : 'Lasso'} penalty λ`, val: fmtLam(T.grid[T.best]), a0: r7[m].ho.acc, a1: T.ho[T.best], u0: r7[m].ho.auc, u1: T.hoAuc[T.best] });
   }
-  rows.push({ nm: 'M3 Probit', na: 'Not applicable: the common penalized-regression tools (glmnet in R, scikit-learn in Python) offer no penalized probit, and the probit fits almost the same S-curve as the logit, which is regularized above. The probit is left unregularized.' });
+  rows.push({ nm: 'M3 Probit', na: 'Not tuned: this page\'s fitting code and the replication scripts do not include a penalized probit (R\'s glmnet could fit one; scikit-learn cannot), and the probit fits almost the same S-curve as the logit, which is regularized above. The probit is left unregularized.' });
   const K = R.knn; rows.push({ nm: 'M4 k-nearest neighbors', what: 'Number of neighbors k', val: `k = ${K.grid[K.best]}`, a0: r7.knn.ho.acc, a1: K.ho[K.best], u0: r7.knn.ho.auc, u1: K.hoAuc[K.best] });
   const imp = rw => { const d = rw.a1 - rw.a0; return Math.abs(d) < 1e-9 ? 'No change' : d > 0 ? `Yes (+${fmt(100 * d, 2)} points)` : `No (${fmt(100 * d, 2)} points)`; };
   const best = (m) => m === 'probit' ? r7.probit.cvAcc : m === 'knn' ? K.cv[K.best] : Math.max(R[m].ridge.cv[R[m].ridge.best], R[m].lasso.cv[R[m].lasso.best]);
