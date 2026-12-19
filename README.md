@@ -22,6 +22,7 @@ Open `index.html` in any current browser. It is one self-contained file: the dat
 ```
 index.html        the interactive activity (Parts 0 to 9)
 README.md         this file
+proposal.md       the dataset proposal: both tasks, sources, inputs and model candidates
 codebook.md       data sources, every cleaning step, and the variable definitions
 prompt-log.md     the prompts that produced the page
 data/
