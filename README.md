@@ -29,9 +29,13 @@ data/
   clean/          county_health_clean.csv, dropout_clean.csv
   partitions/     the training/holdout rows and folds exported from the page (default settings)
   page_values.csv the page's 350 benchmark and tuning numbers at the default settings
-scripts/          replication.R and replication.py
+scripts/          clean_data.py (raw → cleaned data), replication.R and replication.py
 build/            the source the page is built from (python3 build/build_page.py writes index.html)
 ```
+
+## Reproducing the cleaned data
+
+`python scripts/clean_data.py` (run from the repository folder; needs pandas) rebuilds both files in `data/clean/` from the two raw downloads in `data/raw/`, byte for byte, and prints the row counts at each cleaning step. Every step is documented in `codebook.md`.
 
 ## Running the replication scripts
 

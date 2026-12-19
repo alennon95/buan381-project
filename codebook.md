@@ -1,6 +1,6 @@
 # Codebook: BUAN / ECON 381 Predictive Analytics Project
 
-Running `python scripts/clean_data.py` from the project folder reproduces both cleaned files from the untouched raw zips in `data/raw/`.
+Running `python scripts/clean_data.py` from the project folder reproduces both cleaned files, byte for byte, from the two untouched raw downloads in `data/raw/` (the County Health Rankings CSV and the UCI zip).
 
 ---
 

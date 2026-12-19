@@ -604,7 +604,6 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
     <div id="p2-table"></div>
   </div>
 
-  <!-- Spline explanation: WRITTEN BY THE AUTHOR (final, approved in chat; two fixes the author asked for: "the curve stays straight past the ends of the data", "keep it smoother"). Do not edit. -->
   <div class="author-text" id="own-spline"><h4 class="author-head">What a spline is, what a knot is, and what controls its flexibility</h4><p>A spline is one smooth curve made from smaller cubic pieces joined together with no sharp corners. A knot is a bend point where those pieces meet, and with 3 knots they sit at the quartiles of training income like a box plot so each section holds roughly the same share of counties, and the curve stays straight past the ends of the data. Its flexibility is controlled by the number of knots, since more knots let the curve bend more and fewer knots keep it smoother.</p></div>
 
   <div class="panel" id="p2-tree-panel">
@@ -878,7 +877,6 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
 <section class="part" id="part5">
   <div class="task-label">Classification task</div>
   <h2>Part 5. The data and its descriptive features</h2>
-  <!-- Part 5 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: hypothesis restated as the author actually held it, tab name comma; 'Going in,' dropped at the author's request). Do not edit. -->
   <p class="author-text" id="own-5">Part 5 covers the student dropout data, with 4,424 students, 7 inputs known on enrollment day, and a yes/no dropout outcome. First- and second-semester grades, debtor status, and tuition status were removed because they are recorded after enrollment and would leak the answer. Use the Class balance chart and the four tabs (Distributions, By class, Two inputs, colored by class, and Correlation matrix) to check how groups differ. I expected younger students and students studying away from home to drop out more, but the data shows the opposite: older students drop out more (59.8% at ages 26 to 30 vs. 21.0% at 17 to 19) and students studying away from home drop out less (27.6% vs. 37.6%). Any model needs to beat the 67.9% baseline accuracy from always predicting stayed.</p>
 
   <div class="panel">
@@ -947,7 +945,6 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
 <section class="part" id="part6">
   <div class="task-label">Classification task</div>
   <h2>Part 6. The model candidates</h2>
-  <!-- Part 6 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fix: the LPM's predictions, not its parameters, can leave 0 to 1). Do not edit. -->
   <p class="author-text" id="own-6">Part 6 compares four models on the same 7 enrollment-day inputs to predict dropout probability: a linear probability model (8 parameters, but its predictions can go below 0 or above 1), logit (8 parameters, logistic S-curve), probit (8 parameters, normal S-curve), and k-nearest neighbors (k = 15 on standardized inputs). There are no controls to adjust here, just the candidates table, and a student is predicted to drop out when the probability is 50% or more. I picked kNN because it is intuitive and can bend around clusters of similar students instead of drawing one straight border. Expect M1 to M3 to behave similarly as close cousins, while kNN gives the real contrast that shows up on the Part 7 decision-region map.</p>
   <div class="panel"><h3>The candidates</h3><div id="p6-table"></div></div>
 </section>
@@ -955,7 +952,6 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
 <section class="part" id="part7">
   <div class="task-label">Classification task</div>
   <h2>Part 7. Partitioning, cross-validation and the benchmark table</h2>
-  <!-- Part 7 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: first sentence split, "diagnol" typo, CV on the training students, AUC prefers M3 named). Do not edit. -->
   <p class="author-text" id="own-7">AUC measures how well each model ranks students across all thresholds, and the diagonal line on the ROC plot is a random guess, which every model beats. Part 7 runs the same 70/30 split of the 4,424 students at seed 381, with 5-fold cross-validation on the training students, scoring M1 to M4 on accuracy at the 50% threshold and on AUC in-sample, by cross-validation, and on the holdout. You can adjust the partition controls, switch the benchmark tabs (including the LPM out-of-range check), pick a model and threshold for the confusion matrix and ROC curves, and change axes, shading, or boundary overlays on the decision-regions map. At the default seed, M1 wins cross-validated accuracy at 71.68% (beating the 67.9% baseline by about 4 points), while AUC slightly prefers M3, so the two metrics disagree on the top spot. Lowering the threshold catches more dropouts (sensitivity up) at the cost of more false alarms (specificity down), and on the map M1 to M3 draw straight borders while kNN bends around local clusters.</p>
 
   <div class="panel">
@@ -1070,7 +1066,6 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
 <section class="part" id="part8">
   <div class="task-label">Classification task</div>
   <h2>Part 8. Tuning and regularizing each model</h2>
-  <!-- Part 8 opener: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: λ for "lambda", "drops by 0.08 to 0.30 points", "tuned kNN does best"; probit reason corrected at the author's request: R's glmnet can fit a penalized probit, so the reason is the page's own code). Do not edit. -->
   <p class="author-text" id="own-8">Part 8 tunes each classifier on the Part 7 folds using cross-validated accuracy (same as lowest misclassification rate, 1 minus accuracy), with ridge and lasso penalties (λ) on the LPM and logit, and neighbor count k on kNN. Probit is not tuned because the page's own fitting code and the replication scripts do not include a penalized probit, and it fits almost the same curve as logit. Use the Model menu, Penalty choice, slider, "where to stop" box, and the two tabs (holdout ROC at your setting and coefficient paths for penalized models). Penalties barely move the LPM or logit (holdout accuracy drops by 0.08 to 0.30 points) because 8 parameters on 3,097 training students are already stable, while kNN improves from 70.76% to 71.67% at k = 49 (holdout AUC 0.697 to 0.704, still behind logit's 0.722). After tuning, the cross-validated accuracy ranking flips from M1 &gt; M2 &gt; M3 &gt; M4 to M4 &gt; M1 &gt; M2 &gt; M3, showing tuned kNN does best at the 50% cutoff even though it still ranks students worse overall.</p>
   <p id="p8-status" class="muted"></p>
 
@@ -1136,7 +1131,6 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
 <section class="part" id="part9">
   <div class="task-label">Closing</div>
   <h2>Part 9. What the two tasks had in common, and recommendations</h2>
-  <!-- Part 9 closing: WRITTEN BY THE AUTHOR (final, approved in chat; fixes: "about 0.2 points", the county recommendation states why it departs from the default-seed CV winner, and the student recommendation rests on cross-validation with the holdout AUC reported, not used to choose). Do not edit. -->
   <p class="author-text" id="own-9">Both tasks followed the same workflow on one seed and one set of folds, had nearly tied top models (within 0.003 years in regression and within about 0.2 points of accuracy in classification), showed little gain from tuning the simple models (λ near 0 and minimal holdout change), and saw flexible models drop from in-sample to out-of-sample (the tree went from 2.30 to 2.52 RMSE, and kNN went from 74.6% to 70.8% accuracy). They differed in outcome type and signal strength: income alone strongly tracks life expectancy (r = 0.70), while enrollment-day facts beat guessing "stayed" by only about 4 points, my expectations held for counties but flipped for students, accuracy and AUC disagreed on the top classifier, and tuning flipped the ranking only in classification (kNN moved from last to first in cross-validated accuracy). For counties, cross-validation picks the spline at the default seed, but I recommend the linear multivariate model (or the spline if you want a curve), since the top models are within days of each other, the linear model wins cross-validation on about two-thirds of seeds, and simplicity helps. For students, the selection rule picks M1, but I recommend logit, since it is essentially tied with M1 on cross-validated accuracy and AUC and stays inside 0 to 1, while tuned kNN is better only at the 50% cutoff; on the holdout, logit reaches 0.722 AUC. Next, I would add county-level health care access measures like doctors per resident and preventable hospital stays.</p>
   <h3>Data sources and credits</h3>
   <ul class="note-list">
