@@ -102,10 +102,10 @@ function renderBenchTable() {
     const show = shown('p3sel'), isBest = id === REG_FIT.best, isOpt = id === `deg${REG_FIT.optDeg}`;
     const cls = !show ? '' : isBest ? 'selected' : (isOpt ? 'opt' : '');
     const tag = !show ? '' : isBest ? ' <span class="badge">lowest CV overall</span>' : (isOpt ? ' <span class="badge alt">optimal degree</span>' : '');
-    return `<tr class="${cls}"><td>${r[id].def.name}${tag}</td><td class="num">${params(id)}</td><td class="num">${fmt(r[id].ins, 4)}</td><td class="num${REVEAL.p3sel && (isBest || isOpt) ? ' look-here' : ''}">${cvCell(id)}</td><td class="num">${fmt(r[id].ho, 4)}</td></tr>`;
+    return `<tr class="${cls}"><td>${r[id].def.name}${tag}</td><td class="num">${params(id)}</td><td class="num">${fmt(r[id].ins, 4)}</td><td class="num cv-col${REVEAL.p3sel && (isBest || isOpt) ? ' look-here' : ''}">${cvCell(id)}</td><td class="num">${fmt(r[id].ho, 4)}</td></tr>`;
   }).join('');
   el.innerHTML = `<div class="table-wrap"><table class="data">
-    <thead><tr><th>Candidate</th><th>Parameters</th><th>Expected in-sample error</th><th>Cross-validated error</th><th>Holdout error<br><span class="sub">estimate of expected out-of-sample error</span></th></tr></thead>
+    <thead><tr><th>Candidate</th><th>Parameters</th><th>Expected in-sample error</th><th class="cv-col">Cross-validated error<br><span class="sub">used to choose</span></th><th>Holdout error<br><span class="sub">estimate of expected out-of-sample error</span></th></tr></thead>
     <tbody>${rows}</tbody></table></div>
     <p class="caption">All errors are RMSE in years of life expectancy. <strong>Expected in-sample error</strong>: each model fit on all training counties and scored on those same counties. <strong>Cross-validated error</strong>: the average of the ${REG_FIT.loo ? 'n leave-one-out' : `K = ${REG_SPLIT.Keff} fold`} RMSEs on the training counties, a practice estimate of out-of-sample error used to <em>choose</em>. <strong>Holdout error</strong>: each model scored on the ${fmtInt(REG_SPLIT.hold.length)} holdout counties.${REG_FIT.loo ? ' <strong>Why the cross-validated column is lower with leave-one-out:</strong> each fold holds one county, so each fold\'s RMSE is just the size of that one county\'s miss, and averaging them gives the mean absolute error. RMSE weighs large misses more heavily, so it is always at least as large. Compare cross-validated errors across models at the same K, not across different K.' : ''}</p>`;
   renderMiniBench(cvCell);
@@ -114,7 +114,7 @@ function renderBenchTable() {
 function renderSelectionText() {
   const r = REG_FIT.res, o = REG_FIT.optDeg, lo = REG_FIT.lowestDeg;
   if (!shown('p3sel')) {
-    document.getElementById('p3-select').innerHTML = '<strong>Your turn.</strong> Which polynomial degree would you pick, and which model overall? Compare the <em>Cross-validated error</em> column (lower is better; leave the holdout column alone). If two are nearly tied, the simpler one wins. Then press Show me the answer.';
+    document.getElementById('p3-select').innerHTML = '<strong>Your turn.</strong> Which polynomial degree would you pick, and which model overall? Compare the highlighted <em>Cross-validated error</em> column (lower is better). If two are nearly tied, the simpler one wins. Then press Show me the answer.';
     return;
   }
   let t = `<strong>Optimal polynomial: degree ${o}</strong> (cross-validated error ${fmt(r[`deg${o}`].cv, 4)}).`;
@@ -182,7 +182,7 @@ function renderCurves() {
   const lines = [], legend = [];
   for (const id of ['deg1', 'deg2', 'deg3', 'deg4', 'spline']) {
     document.getElementById(`p3-err-${id}`).innerHTML =
-      `in-sample <span style="color:${COLORS.train}">${fmt(r[id].ins, 3)}</span> · holdout <span style="color:${COLORS.hold}">${fmt(r[id].ho, 3)}</span>`;
+      `in-sample ${fmt(r[id].ins, 3)} · <b class="cv-num">cross-validated ${fmt(r[id].cv, 3)}</b> · holdout ${fmt(r[id].ho, 3)}`;
     const cb = document.getElementById(`p3-show-${id}`);
     if (!cb.checked) continue;
     const m = r[id].model;
@@ -266,7 +266,7 @@ function renderKnotMeter() {
   const cv = sl(T.cv), best = cv.indexOf(Math.min(...cv)), k = REG_SETTINGS.knots - 1;
   if (k !== KNOT_CUR) { KNOT_PREV = KNOT_CUR; KNOT_CUR = k; }
   stopMeter(el, { ins: sl(T.ins), cv, ho: sl(T.ho) }, k, best, KNOT_PREV, v => fmt(v, 4), i => `${i + 1} bend point${i ? 's' : ''}`,
-    { hidden: !shown('p3knots'), touched: KNOT_TOUCHED, highlight: REVEAL.p3knots });
+    { hidden: !shown('p3knots'), touched: KNOT_TOUCHED, highlight: REVEAL.p3knots, live: 'p3-knots-cv' });
 }
 
 /* Compact live copy of the benchmark table, pinned in Part 3's side column so it
@@ -277,10 +277,10 @@ function renderMiniBench(cvCell) {
   const short = { deg1: 'Degree 1', deg2: 'Degree 2', deg3: 'Degree 3', deg4: 'Degree 4', spline: 'Spline', linear: 'Linear', tree: 'Tree' };
   const rows = ['deg1', 'deg2', 'deg3', 'deg4', 'spline', 'linear', 'tree'].map(id => {
     const show = shown('p3sel'), cls = !show ? '' : id === REG_FIT.best ? 'selected' : (id === `deg${REG_FIT.optDeg}` ? 'opt' : '');
-    return `<tr class="${cls}"><td>${short[id]}${show && id === REG_FIT.best ? ' ★' : ''}</td><td class="num">${fmt(r[id].ins, 3)}</td><td class="num">${r[id].cv != null ? fmt(r[id].cv, 3) : '…'}</td><td class="num">${fmt(r[id].ho, 3)}</td></tr>`;
+    return `<tr class="${cls}"><td>${short[id]}${show && id === REG_FIT.best ? ' ★' : ''}</td><td class="num">${fmt(r[id].ins, 3)}</td><td class="num cv-col">${r[id].cv != null ? fmt(r[id].cv, 3) : '…'}</td><td class="num">${fmt(r[id].ho, 3)}</td></tr>`;
   }).join('');
   el.innerHTML = `<h3 class="exp-head">Benchmark table (live)</h3>
     <p class="mini-set">Seed ${S.seed} · ${Math.round(100 * S.share)}% training (${S.method === 'coin' ? 'coin flip' : 'exact'}) · ${S.loo ? 'leave-one-out' : `K = ${S.K}`}</p>
-    <table class="data mini"><thead><tr><th>Model</th><th>In-sample</th><th>Cross-val.</th><th>Holdout</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="data mini"><thead><tr><th>Model</th><th>In-sample</th><th class="cv-col">Cross-val.</th><th>Holdout</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="caption">${shown('p3sel') ? '★ lowest cross-validated error (selected); grey row: optimal degree. ' : 'Which row has the lowest cross-validated error? Show me the answer is under the full table. '}RMSE in years.</p>`;
 }

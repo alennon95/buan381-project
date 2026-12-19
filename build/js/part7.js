@@ -100,16 +100,16 @@ function renderClsBench() {
   }
   document.getElementById('p7-bench').innerHTML = `<div class="table-wrap"><table class="data">
     <thead><tr><th rowspan="2">Candidate</th><th rowspan="2">Parameters</th><th colspan="3">Accuracy at the 50% threshold</th><th colspan="3">AUC</th></tr>
-    <tr><th>In-sample</th><th>Cross-validated</th><th>Holdout</th><th>In-sample</th><th>Cross-validated</th><th>Holdout</th></tr></thead>
+    <tr><th>In-sample</th><th class="cv-col">Cross-validated<br><span class="sub">used to choose</span></th><th>Holdout</th><th>In-sample</th><th class="cv-col">Cross-validated</th><th>Holdout</th></tr></thead>
     <tbody>${ids.map(id => { const sb = shown('p7sel') && id === CLS_FIT.best; return `<tr class="${sb ? 'selected' : ''}"><td>${MODEL_NAMES[id]}${sb ? ' <span class="badge">highest CV accuracy</span>' : ''}</td>
-      <td class="num">${id === 'knn' ? `k = ${KNN_DEFAULT}` : 8}</td><td class="num">${pct(r[id].ins.acc)}</td><td class="num${sb && REVEAL.p7sel ? ' look-here' : ''}">${pct(r[id].cvAcc)}</td><td class="num">${pct(r[id].ho.acc)}</td>
-      <td class="num">${fmt(r[id].ins.auc, 4)}</td><td class="num">${fmt(r[id].cvAuc, 4)}</td><td class="num">${fmt(r[id].ho.auc, 4)}</td></tr>`; }).join('')}</tbody></table></div>
+      <td class="num">${id === 'knn' ? `k = ${KNN_DEFAULT}` : 8}</td><td class="num">${pct(r[id].ins.acc)}</td><td class="num cv-col${sb && REVEAL.p7sel ? ' look-here' : ''}">${pct(r[id].cvAcc)}</td><td class="num">${pct(r[id].ho.acc)}</td>
+      <td class="num">${fmt(r[id].ins.auc, 4)}</td><td class="num cv-col">${fmt(r[id].cvAuc, 4)}</td><td class="num">${fmt(r[id].ho.auc, 4)}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="caption">Cross-validated values average the ${CLS_SPLIT.Keff} fold accuracies and the ${CLS_SPLIT.Keff} fold AUCs on the training partition. Holdout values score the ${fmtInt(CLS_SPLIT.hold.length)} holdout students. Baseline: predicting "stayed" for everyone gives ${fmt(100 * (1 - mean(CLS.map(x => x.dropout))), 1)}% accuracy.</p>`;
   const b = CLS_FIT.best, ba = CLS_FIT.bestAuc;
   const aucOrder = ids.slice().sort((x, y) => r[y].cvAuc - r[x].cvAuc), accOrder = ids.slice().sort((x, y) => r[y].cvAcc - r[x].cvAcc);
   const same = aucOrder.join() === accOrder.join();
   document.getElementById('p7-select').innerHTML = !shown('p7sel')
-    ? '<strong>Your turn.</strong> Which model would you choose? Compare the <em>Cross-validated</em> accuracy column (higher is better). Then press Show me the answer.'
+    ? '<strong>Your turn.</strong> Which model would you choose? Compare the highlighted <em>Cross-validated</em> accuracy column (higher is better). Then press Show me the answer.'
     : `<strong>Selected: ${MODEL_NAMES[b]}</strong>, the highest cross-validated accuracy (${pct(r[b].cvAcc)}). Its reported out-of-sample estimates: holdout accuracy ${pct(r[b].ho.acc)}, holdout AUC ${fmt(r[b].ho.auc, 4)}.<br>` +
     `Ranked by cross-validated accuracy: ${accOrder.map(id => MODEL_NAMES[id].split(' ')[0]).join(' > ')}. By cross-validated AUC: ${aucOrder.map(id => MODEL_NAMES[id].split(' ')[0]).join(' > ')}. ` +
     (same ? 'The two agree.' : `They ${ba === b ? 'agree on the winner but not the full order' : 'disagree'}, because accuracy judges one cutoff (50%) while AUC judges how well the model ranks students at every cutoff.`) + selectionNote(r, b, ids);

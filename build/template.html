@@ -473,6 +473,31 @@ p.author-text, div.author-text { max-width: none !important; width: auto; box-si
 .author-text p { max-width: none !important; }
 
 code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of widening the page */
+
+/* the number to decide with: highlighted wherever a choice is made */
+.meter-tile.decide { border: 2px solid var(--accent); background: var(--accent-tint); }
+.meter-tile.decide .lab { color: var(--ink); font-weight: 700; }
+.meter-tile.decide { flex-direction: column; align-items: flex-start; gap: 2px; }
+.meter-tile.decide .val { font-size: 17px; white-space: normal; text-align: left; }
+.meter-tile.decide .lab { font-size: 12px; }
+.stop-meter, .meter-tile { min-width: 0; overflow-wrap: anywhere; }
+.meter-tile:not(.decide) { opacity: .85; }
+th.cv-col { color: var(--accent); }
+td.cv-col, th.cv-col { background: rgba(20, 184, 166, .10); }
+table.data tr.selected td.cv-col { background: var(--select); }
+.curve-pick .errs b.cv-num { color: var(--ink); font-weight: 700; }
+@media print { td.cv-col, th.cv-col { background: #E6F7F4; } }
+
+.cv-live { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 999px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid var(--line-strong); color: var(--ink); }
+.cv-live.at-best { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+.cv-live.keep, .cv-live.past { border-color: var(--warn); background: var(--warn-tint); }
+.cv-live:empty { display: none; }
+.meter-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.meter-tile.small { flex-direction: column; align-items: flex-start; gap: 0; padding: 3px 6px; }
+.meter-tile.small .lab { font-size: 11px; } .meter-tile.small .val { font-size: 13px; white-space: normal; text-align: left; }
+.meter-tile.small .val .dn, .meter-tile.small .val .up { display: block; font-size: 11.5px; }
+.meter-pair > .meter-tile { min-width: 0; }
+.stop-meter .caption { font-size: 12px; margin: 6px 0 0; }
 </style>
 </head>
 <body>
@@ -710,19 +735,19 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
       <div class="tab-pane active" id="p3-t-curves" role="tabpanel"><h3 class="pane-title">Fitted curves of the bivariate models</h3>
     <div class="panel-body">
       <div class="controls">
-        <span class="label">Show fitted curve</span>
-        <span class="caption">Next to each: its in-sample error and holdout error, RMSE in years</span>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg1"> <span>Degree 1<span class="errs" id="p3-err-deg1"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg2" checked> <span>Degree 2<span class="errs" id="p3-err-deg2"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg3"> <span>Degree 3<span class="errs" id="p3-err-deg3"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg4"> <span>Degree 4<span class="errs" id="p3-err-deg4"></span></span></label>
-        <label class="inline curve-pick"><input type="checkbox" id="p3-show-spline" checked> <span>Spline<span class="errs" id="p3-err-spline"></span></span></label>
-        <label>Spline bend points (knots): <span id="p3-knots-out">3</span>
+        <label><span>Spline bend points (knots): <span id="p3-knots-out">3</span> <span class="cv-live" id="p3-knots-cv"></span></span>
           <input type="range" id="p3-knots" min="1" max="5" step="1" value="3">
         </label>
         <div id="p3-knot-stop" class="stop-meter"></div>
         <p class="rule"><strong>Rule:</strong> the number of bend points (1 to 5) with the lowest cross-validated error.</p>
         <div class="answer-bar" data-key="p3knots"></div>
+        <span class="label">Show fitted curve</span>
+        <span class="caption">Next to each: in-sample, <strong>cross-validated</strong> (the one to compare) and holdout error, RMSE in years</span>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg1"> <span>Degree 1<span class="errs" id="p3-err-deg1"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg2" checked> <span>Degree 2<span class="errs" id="p3-err-deg2"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg3"> <span>Degree 3<span class="errs" id="p3-err-deg3"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-deg4"> <span>Degree 4<span class="errs" id="p3-err-deg4"></span></span></label>
+        <label class="inline curve-pick"><input type="checkbox" id="p3-show-spline" checked> <span>Spline<span class="errs" id="p3-err-spline"></span></span></label>
         <p class="caption">Changing the bend points refits the spline everywhere in Part 3, including its row in the benchmark table.</p>
         <a href="#" class="restore" id="p3-curves-restore">Restore defaults</a>
       </div>
@@ -827,7 +852,7 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
           <label class="inline"><input type="radio" name="p4-method" value="ridge"> Ridge (squared coefficients)</label>
           <label class="inline"><input type="radio" name="p4-method" value="lasso"> Lasso (absolute coefficients)</label>
         </fieldset>
-        <label><span><span id="p4-slider-label">Penalty λ</span>: <span id="p4-slider-out"></span></span>
+        <label><span><span id="p4-slider-label">Penalty λ</span>: <span id="p4-slider-out"></span> <span class="cv-live" id="p4-cv-live"></span></span>
           <input type="range" id="p4-slider" min="0" max="40" step="1">
         </label>
         <div id="p4-stop" class="stop-meter"></div>
@@ -1086,7 +1111,7 @@ code { overflow-wrap: anywhere; }   /* long file names wrap on phones instead of
           <label class="inline"><input type="radio" name="p8-method" value="ridge"> Ridge (squared coefficients)</label>
           <label class="inline"><input type="radio" name="p8-method" value="lasso"> Lasso (absolute coefficients)</label>
         </fieldset>
-        <label><span><span id="p8-slider-label">Penalty λ</span>: <span id="p8-slider-out"></span></span>
+        <label><span><span id="p8-slider-label">Penalty λ</span>: <span id="p8-slider-out"></span> <span class="cv-live" id="p8-cv-live"></span></span>
           <input type="range" id="p8-slider" min="0" max="40" step="1">
         </label>
         <div id="p8-stop" class="stop-meter"></div>

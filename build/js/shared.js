@@ -344,19 +344,25 @@ function stopMeter(el, errs, k, best, prev, fmtE, label, opts = {}) {
   let cls, msg;
   if (opts.hidden) {   /* guess first: no direction, only a confirmation once the reader lands on the best setting */
     if (opts.touched && k === best) { cls = 'at-best'; msg = `✓ You found it: this setting has the lowest cross-validated ${noun}.`; }
-    else { cls = ''; msg = `Your goal: find the setting with the lowest cross-validated ${noun}. Move the slider and watch the middle number.`; }
+    else { cls = ''; msg = `Your goal: find the setting with the lowest cross-validated ${noun}. Move the slider and watch the highlighted number.`; }
   }
   else if (k === best) { cls = 'at-best'; msg = `✓ Stop here: this setting has the lowest cross-validated ${noun}.`; }
   else if (k < best) { cls = 'keep'; msg = `Keep going → the cross-validated ${noun} is lower further right (lowest at ${label(best)}).`; }
   else { cls = 'past'; msg = `← You went past the best. The cross-validated ${noun} is lowest further left, at ${label(best)}.`; }
   el.className = `stop-meter ${cls}`;
+  if (opts.live) {   /* the deciding number, right beside the slider, so it stays in view while dragging */
+    const lv = document.getElementById(opts.live);
+    if (lv) { lv.className = `cv-live ${cls || 'neutral'}`; lv.textContent = `cross-validated ${fmtE(errs.cv[k])}${cls === 'at-best' ? ' ✓' : ''}`; }
+  }
   el.innerHTML = `<div class="msg">${msg}</div>
     <div class="meter-tiles">
-      <div class="meter-tile"><div class="lab">In-sample ${noun}</div><div class="val">${fmtE(errs.ins[k])}${arrow('ins')}${alt(errs.ins[k])}</div></div>
-      <div class="meter-tile${opts.highlight ? ' look-here' : ''}"><div class="lab">Cross-validated ${noun} (used to choose)</div><div class="val">${fmtE(errs.cv[k])}${arrow('cv')}${alt(errs.cv[k])}</div></div>
-      <div class="meter-tile"><div class="lab">Holdout ${noun} (report only)</div><div class="val">${fmtE(errs.ho[k])}${arrow('ho')}${alt(errs.ho[k])}</div></div>
+      <div class="meter-tile decide${opts.highlight ? ' look-here' : ''}"><div class="lab">Cross-validated ${noun}: decide with this one</div><div class="val">${fmtE(errs.cv[k])}${arrow('cv')}${alt(errs.cv[k])}</div></div>
+      <div class="meter-pair">
+        <div class="meter-tile small"><div class="lab">In-sample</div><div class="val">${fmtE(errs.ins[k])}${arrow('ins')}</div></div>
+        <div class="meter-tile small"><div class="lab">Holdout (report only)</div><div class="val">${fmtE(errs.ho[k])}${arrow('ho')}</div></div>
+      </div>
     </div>
-    <div class="caption">Cross-validated ${noun} now ${fmtE(errs.cv[k])}${opts.hidden ? '' : `; lowest ${fmtE(errs.cv[best])}`}. The in-sample ${noun} always improves as the model gets more flexible, so it can't tell you when to stop.</div>`;
+    <div class="caption">${opts.hidden ? '' : `Lowest cross-validated ${noun}: ${fmtE(errs.cv[best])}. `}In-sample always improves with flexibility, so it can't tell you when to stop.</div>`;
 }
 
 

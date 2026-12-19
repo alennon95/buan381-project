@@ -118,7 +118,7 @@ function renderP8Main() {
   const err = a => a.map(v => 1 - v);
   if (k !== P8.cur) { P8.prev = P8.cur; P8.cur = k; }
   stopMeter(document.getElementById('p8-stop'), { ins: err(T.ins), cv: err(T.cv), ho: err(T.ho) }, k, T.best, P8.prev, v => `${fmt(100 * v, 2)}%`, i => label8(T, i),
-    { noun: 'misclassification rate', alt: v => `<div class="alt">accuracy ${fmt(100 * (1 - v), 2)}%</div>`, hidden: !shown('p8'), touched: P8.touched, highlight: REVEAL.p8 });
+    { noun: 'misclassification rate', alt: v => `<div class="alt">accuracy ${fmt(100 * (1 - v), 2)}%</div>`, hidden: !shown('p8'), touched: P8.touched, highlight: REVEAL.p8, live: 'p8-cv-live' });
   document.getElementById('p8-err-note').innerHTML = `<strong>Two ways to read the same number.</strong> The chart and the "where to stop" box show the <strong>misclassification rate</strong>, the share of students classified wrong; lower is better. The tables show <strong>accuracy</strong> = 1 − misclassification rate; higher is better. At your setting, a cross-validated misclassification rate of ${fmt(100 * (1 - T.cv[k]), 2)}% is a cross-validated accuracy of ${fmt(100 * T.cv[k], 2)}%. Both use the 50% threshold.`;
   const pw = document.getElementById('p8-path-wrap'); pw.hidden = T.kind !== 'pen';
   if (T.kind === 'pen') {

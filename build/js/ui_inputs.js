@@ -147,15 +147,9 @@ function setupAffordances() {
   const restores = [...document.querySelectorAll('a.restore')].map(a => ({ a, scope: a.closest('.controls, .filterbar-inline, .panel') }));
   const refresh = () => {
     if (!defaults) return;
-    const changedHolders = new Set();
-    ctls.forEach((el, i) => {
-      const mod = val(el) !== defaults[i];
-      if (el.type !== 'radio') el.classList.toggle('ctl-modified', mod);
-      if (mod) changedHolders.add(holder(el));
-    });
-    ctls.forEach(el => { const h = holder(el); if (h) h.classList.toggle('is-modified', changedHolders.has(h)); });
+    const changed = ctls.filter((el, i) => val(el) !== defaults[i]);   /* no per-control flags: only Restore defaults lights up */
     restores.forEach(({ a, scope }) => {
-      const on = !!scope && ctls.some(el => scope.contains(el) && el.classList.contains('ctl-modified') || (el.type === 'radio' && scope.contains(el) && changedHolders.has(holder(el))));
+      const on = !!scope && changed.some(el => scope.contains(el));
       a.classList.toggle('is-active', on);
       a.title = on ? 'Some settings here differ from their defaults' : '';
     });

@@ -128,7 +128,7 @@ function renderP4Main() {
 
   if (k !== P4.cur) { P4.prev = P4.cur; P4.cur = k; }   /* compare with the last different setting */
   stopMeter(document.getElementById('p4-stop'), { ins: T.ins, cv: T.cv, ho: T.ho }, k, T.best, P4.prev, v => fmt(v, 4), i => settingLabel(T, i),
-    { hidden: !shown('p4'), touched: P4.touched, highlight: REVEAL.p4 });
+    { hidden: !shown('p4'), touched: P4.touched, highlight: REVEAL.p4, live: 'p4-cv-live' });
   /* coefficient paths (penalized models only) */
   const pathBox = document.getElementById('p4-path-wrap');
   pathBox.hidden = T.kind !== 'pen';
