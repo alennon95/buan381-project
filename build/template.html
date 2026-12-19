@@ -792,7 +792,8 @@ body.quiz-on .quiz-q .q-off { display: none; }
     </div>
     <ol class="ps-steps">
       <li><span class="num">1</span><div><strong>Pick a starting guess</strong>
-        <div class="row"><label><span id="p3-ps-b0-label">Starting β0</span><input type="number" id="p3-ps-b0" step="0.5"></label><label><span id="p3-ps-b1-label">Starting β1</span><input type="number" id="p3-ps-b1" step="0.5"></label></div></div></li>
+        <div class="row"><label><span id="p3-ps-b0-label">Starting β0</span><input type="number" id="p3-ps-b0" step="0.5"></label><label><span id="p3-ps-b1-label">Starting β1</span><input type="number" id="p3-ps-b1" step="0.5"></label></div>
+        <button type="button" class="secondary small" id="p3-ps-random">🎲 Pick a random starting point</button></div></li>
       <li><span class="num">2</span><div><strong>Pick a step size</strong> <span class="muted">(learning rate η = <span id="p3-ps-eta-out"></span>)</span>
         <input type="range" id="p3-ps-eta" min="0.001" max="1.1" step="0.001">
         <div class="hint">Small steps are slow but safe. Steps that are too big jump past the bottom.</div>

@@ -198,6 +198,13 @@ function renderPart3Param() {
   document.getElementById('p3-ps-step').addEventListener('click', () => { psStop(); if (PS.always) PS.shown = 0; manual(); PS.shown = Math.min(PS.shown + 1, PS_PATHLEN); renderParamSpace(); });
   document.getElementById('p3-ps-answer').addEventListener('click', () => { psStop(); PS.shown = PS_PATHLEN; renderParamSpace(); });
   document.getElementById('p3-ps-best').addEventListener('click', () => { if (!PS_BEST) return; psStop(); REVEAL.ps = true; PS.eta = +PS_BEST.best.toFixed(3); sync(); renderParamSpace(); });
+  /* a random start: 2 to 6 units from the bottom of the bowl, in a random direction, so the walk is always on the map.
+     Only the starting guess is random; the bowl and its bottom (least squares) do not change. */
+  document.getElementById('p3-ps-random').addEventListener('click', () => {
+    const { bhat } = paramSpaceSetup(), ang = Math.random() * 2 * Math.PI, rad = 2 + 4 * Math.random();
+    PS.b0 = Math.round((bhat[0] + rad * Math.cos(ang)) * 10) / 10; PS.b1 = Math.round((bhat[1] + rad * Math.sin(ang)) * 10) / 10;
+    psStop(); if (!PS.always) PS.shown = 0; sync(); renderParamSpace();
+  });
   document.getElementById('p3-ps-reset').addEventListener('click', () => { psStop(); manual(); PS.shown = 0; renderParamSpace(); });
   document.getElementById('p3-ps-restore').addEventListener('click', e => { e.preventDefault(); psStop(); REVEAL.ps = false; Object.assign(PS, PS_DEFAULTS); sync(); renderParamSpace(); });
   document.addEventListener('reg-fit-changed', e => { if (!(e.detail && e.detail.only === 'spline')) renderParamSpace(); });
