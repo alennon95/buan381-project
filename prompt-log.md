@@ -404,3 +404,4 @@ This is a summarized log: each entry records what was asked and what changed, in
     - a note at the top of this log saying it is a summarized log;
     - the "1% near-tie" rule was checked against the textbook one-standard-error rule: both pick degree 2 at seed 381, and degree 2 on 492 to 498 of 500 seeds.
     Nothing in the math, data or scripts changed.
+81. Asked why the repository had three raw data files. The third, data/raw/dropout_original_comma.csv, was a comma-separated copy of the UCI data.csv made at the start of the project (identical 4,424 rows, 37 columns and values) and was used by nothing. It was removed, leaving the two original downloads: the County Health Rankings analytic_data2025_v3.csv and the UCI predict_students_dropout_and_academic_success.zip.
