@@ -521,14 +521,14 @@ body.quiz-on .quiz-q .q-off { display: none; }
 @media (max-width: 900px) { .curve-bar-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* task banners: where each task starts, impossible to miss */
-.task-banner { margin: 56px 0 8px; padding: 26px 28px 22px; border-radius: 14px; border: 2px solid; }
-.task-banner .tb-title { font-size: 64px; line-height: 1.05; font-weight: 800; letter-spacing: -.01em; }
-.task-banner .tb-sub { margin-top: 8px; font-size: 18px; color: var(--ink); }
+.task-banner { max-width: 1100px; box-sizing: border-box; margin: 56px 0 8px; padding: 18px 24px 16px; border-radius: 12px; border: 2px solid; }
+.task-banner .tb-title { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; }
+.task-banner .tb-sub { margin-top: 6px; font-size: 16px; color: var(--ink); }
 .task-banner.reg { border-color: #14B8A6; background: rgba(20, 184, 166, .10); } .task-banner.reg .tb-title { color: #2DD4BF; }
 .task-banner.cls { border-color: #56B4E9; background: rgba(86, 180, 233, .10); } .task-banner.cls .tb-title { color: #56B4E9; }
 .task-label { font-size: 24px !important; letter-spacing: .03em !important; font-weight: 800 !important; }
 .task-label.reg { color: #2DD4BF !important; } .task-label.cls { color: #56B4E9 !important; }
-@media (max-width: 700px) { .task-banner .tb-title { font-size: 40px; } .task-banner .tb-sub { font-size: 15px; } .task-label { font-size: 18px !important; } }
+@media (max-width: 700px) { .task-banner .tb-title { font-size: 30px; } .task-banner .tb-sub { font-size: 15px; } .task-label { font-size: 18px !important; } }
 @media print { .task-banner { background: none; border-color: #94A3B8; } .task-banner .tb-title, .task-label.reg, .task-label.cls { color: #0F172A !important; } }
 
 #part1 .task-label, #part5 .task-label { display: none; }   /* the banner right above already names the task */
