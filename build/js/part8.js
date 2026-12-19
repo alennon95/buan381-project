@@ -100,9 +100,7 @@ function syncP8() {
 
 function renderP8Main() {
   const T = curT8(), k = curK8(), xs = T.grid.map((_, i) => i);
-  document.getElementById('p8-rule').innerHTML = '<strong>Rule:</strong> ' + (T.kind === 'pen'
-    ? `the λ with the highest cross-validated accuracy, out of 41 values (0, then 40 evenly spaced on a log scale); ties go to the higher cross-validated AUC, then to the larger λ (more regularization).${P8.method === 'lasso' ? ' Each lasso fit stops when no coefficient moves by more than 10<sup>−12</sup> (LPM) or 10<sup>−10</sup> between Newton steps (logit).' : ''}`
-    : 'the k with the highest cross-validated accuracy, out of k = 1, 3, 5, …, 51 (odd, so the neighbors\' vote can never tie); ties go to the higher cross-validated AUC, then to the larger k (smoother).');
+  document.getElementById('p8-rule').innerHTML = `<strong>Rule:</strong> pick the ${T.kind === 'pen' ? 'λ' : 'k'} with the highest cross-validated accuracy.`;
   document.getElementById('p8-slider-out').textContent = T.kind === 'pen' ? fmtLam(T.grid[k]) : String(T.grid[k]);
   const ticks = T.kind === 'pen' ? [0, 10, 20, 30, 40] : [0, 5, 10, 15, 20, 25];
   const xf = t => T.kind === 'pen' ? fmtLam(T.grid[t]) : String(T.grid[t]);
@@ -113,13 +111,12 @@ function renderP8Main() {
        yLabel: 'Misclassification rate (1 − accuracy)', yFormat: v => `${fmt(100 * v, 0)}%`, width: 460, height: 340, margin: { left: 56 },
        vlines: (shown('p8') ? [{ x: T.best, color: COLORS.ink }] : []).concat([{ x: k, color: '#7B8CA3' }]), ariaLabel: 'Misclassification rate against the tuning value' });
   document.getElementById('p8-err-legend').innerHTML = legendHTML([
-    { label: 'In-sample misclassification rate (solid)', color: COLORS.train, shape: 'line' }, { label: 'Cross-validated misclassification rate (dashed)', color: COLORS.hold, shape: 'line', dash: '7 4' },
+    { label: 'In-sample', color: COLORS.train, shape: 'line' }, { label: 'Cross-validated', color: COLORS.hold, shape: 'line', dash: '7 4' },
     ].concat(shown('p8') ? [{ label: `Tuned: ${label8(T, T.best)}`, color: COLORS.ink, shape: 'line', dash: '4 3' }] : []).concat([{ label: 'Your setting', color: '#7B8CA3', shape: 'line', dash: '4 3' }]));
   const err = a => a.map(v => 1 - v);
   if (k !== P8.cur) { P8.prev = P8.cur; P8.cur = k; }
   stopMeter(document.getElementById('p8-stop'), { ins: err(T.ins), cv: err(T.cv), ho: err(T.ho) }, k, T.best, P8.prev, v => `${fmt(100 * v, 2)}%`, i => label8(T, i),
-    { noun: 'misclassification rate', alt: v => `<div class="alt">accuracy ${fmt(100 * (1 - v), 2)}%</div>`, hidden: !shown('p8'), touched: P8.touched, highlight: REVEAL.p8, live: 'p8-cv-live' });
-  document.getElementById('p8-err-note').innerHTML = `<strong>Two ways to read the same number.</strong> The chart and the "where to stop" box show the <strong>misclassification rate</strong>, the share of students classified wrong; lower is better. The tables show <strong>accuracy</strong> = 1 − misclassification rate; higher is better. At your setting, a cross-validated misclassification rate of ${fmt(100 * (1 - T.cv[k]), 2)}% is a cross-validated accuracy of ${fmt(100 * T.cv[k], 2)}%. Both use the 50% threshold.`;
+    { noun: 'misclassification rate', alt: v => `<div class="alt">accuracy ${fmt(100 * (1 - v), 2)}%</div>`, hidden: !shown('p8'), touched: P8.touched, highlight: REVEAL.p8, live: 'p8-cv-live', compact: true });
   const pw = document.getElementById('p8-path-wrap'); pw.hidden = T.kind !== 'pen';
   if (T.kind === 'pen') {
     linePlot(document.getElementById('p8-path-fig'), T.names.map((nm, j) => ({ name: nm, color: COEF_COLORS[j % 6], pts: xs.map(i => [i, T.fits[i].bs[j]]), markers: false, dash: COEF_DASH[j % 7] })),
@@ -137,12 +134,12 @@ function renderP8Main() {
   document.getElementById('p8-roc-legend').innerHTML = legendHTML([{ label: `Part 7 model (${T.kind === 'pen' ? 'λ = 0' : `k = ${KNN_DEFAULT}`}), AUC ${fmt(T.hoAuc[baseIdx], 3)}`, color: COLORS.ink, shape: 'line', dash: '6 4' },
     { label: `Your setting (${label8(T, k)}), AUC ${fmt(T.hoAuc[k], 3)}`, color: '#E69F00', shape: 'line' }]);
   const pct = v => `${fmt(100 * v, 2)}%`;
-  const row = (cls, name, i, look) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}</td><td class="num">${pct(T.ins[i])}</td><td class="num${look ? ' look-here' : ''}">${pct(T.cv[i])}</td><td class="num">${pct(T.ho[i])}</td><td class="num">${fmt(T.insAuc[i], 4)}</td><td class="num">${fmt(T.cvAuc[i], 4)}</td><td class="num">${fmt(T.hoAuc[i], 4)}</td></tr>`;
-  document.getElementById('p8-scores').innerHTML = `<p class="subhead">Scores: Part 7 model vs. your setting</p><div class="table-wrap"><table class="data p8-score-table"><thead><tr><th rowspan="2">Setting</th><th colspan="3">Accuracy (higher is better)</th><th colspan="3">AUC (higher is better)</th></tr><tr><th>In-sample</th><th>Cross-validated</th><th>Holdout (report only)</th><th>In-sample</th><th>Cross-validated</th><th>Holdout (report only)</th></tr></thead><tbody>
+  const row = (cls, name, i, look) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}</td><td class="num${look ? ' look-here' : ''}">${pct(T.cv[i])}</td><td class="num">${pct(T.ho[i])}</td><td class="num">${fmt(T.cvAuc[i], 3)}</td><td class="num">${fmt(T.hoAuc[i], 3)}</td></tr>`;
+  document.getElementById('p8-scores').innerHTML = `<p class="subhead">Scores at your setting</p><div class="table-wrap"><table class="data p8-score-table"><thead><tr><th rowspan="2">Setting</th><th colspan="2">Accuracy</th><th colspan="2">AUC</th></tr><tr><th>Cross-validated</th><th>Holdout</th><th>Cross-validated</th><th>Holdout</th></tr></thead><tbody>
     ${row('muted-row', `Part 7 model: ${label8(T, baseIdx)}`, baseIdx)}
     ${row('yours', `<strong>Your setting: ${label8(T, k)}</strong>`, k)}
     ${shown('p8') ? row('selected', `Tuned by CV: ${label8(T, T.best)}`, T.best, REVEAL.p8) : ''}</tbody></table></div>
-    <p class="caption">Pick the setting by the <strong>cross-validated</strong> columns. Holdout is shown so you can see whether the change carried over to new students; it never chooses.</p>`;
+    <p class="caption">Higher is better. Choose with <strong>cross-validated</strong>; holdout only reports whether the change held up on new students.</p>`;
   let html = '';
   if (T.kind === 'pen') {
     const part7 = CLS_FIT.res[P8.model].model.beta, f0 = T.fits[0].orig, maxdiff = Math.max(...f0.map((v, j) => Math.abs(v - part7[j])));

@@ -357,12 +357,12 @@ function stopMeter(el, errs, k, best, prev, fmtE, label, opts = {}) {
   el.innerHTML = `<div class="msg">${msg}</div>
     <div class="meter-tiles">
       <div class="meter-tile decide${opts.highlight ? ' look-here' : ''}"><div class="lab">Cross-validated ${noun}: decide with this one</div><div class="val">${fmtE(errs.cv[k])}${arrow('cv')}${alt(errs.cv[k])}</div></div>
-      <div class="meter-pair">
+      ${opts.compact ? '' : `<div class="meter-pair">
         <div class="meter-tile small"><div class="lab">In-sample</div><div class="val">${fmtE(errs.ins[k])}${arrow('ins')}</div></div>
         <div class="meter-tile small"><div class="lab">Holdout (report only)</div><div class="val">${fmtE(errs.ho[k])}${arrow('ho')}</div></div>
-      </div>
+      </div>`}
     </div>
-    <div class="caption">${opts.hidden ? '' : `Lowest cross-validated ${noun}: ${fmtE(errs.cv[best])}. `}In-sample always improves with flexibility, so it can't tell you when to stop.</div>`;
+    ${opts.compact ? '' : `<div class="caption">${opts.hidden ? '' : `Lowest cross-validated ${noun}: ${fmtE(errs.cv[best])}. `}In-sample always improves with flexibility, so it can't tell you when to stop.</div>`}`;
 }
 
 

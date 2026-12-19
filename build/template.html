@@ -548,6 +548,8 @@ table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.sha
 
 #p8-scores { margin-top: 14px; } table.p8-score-table tr.muted-row td { color: var(--muted); } table.p8-score-table tr.yours td { background: rgba(230,159,0,.10); }
 #p8-coefs { margin-top: 12px; } table.p8-score-table td:first-child { white-space: nowrap; }
+
+details.method-notes { font-size: 13px; } details.method-notes summary { cursor: pointer; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1167,11 +1169,10 @@ table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.sha
             <option value="knn">M4 k-nearest neighbors</option>
           </select>
         </label>
-        <p class="caption">M3 Probit is not tuned; the summary table below explains why.</p>
         <fieldset class="method" id="p8-method-wrap">
           <legend>Penalty</legend>
-          <label class="inline"><input type="radio" name="p8-method" value="ridge"> Ridge (squared coefficients)</label>
-          <label class="inline"><input type="radio" name="p8-method" value="lasso"> Lasso (absolute coefficients)</label>
+          <label class="inline"><input type="radio" name="p8-method" value="ridge"> Ridge</label>
+          <label class="inline"><input type="radio" name="p8-method" value="lasso"> Lasso</label>
         </fieldset>
         <div class="quiz-q"><span class="q-tag">Question 5 of 5</span> <strong>For each model, which setting (λ or k) gives the highest cross-validated accuracy?</strong><span class="q-state q-on">Quiz mode is on: the answer is hidden. Try it, then press <em>Show me the answer</em> below.</span><span class="q-state q-off">The answer is shown (tick Quiz mode at the top to hide it and test yourself).</span></div>
         <label><span><span id="p8-slider-label">Penalty λ</span>: <span id="p8-slider-out"></span> <span class="cv-live" id="p8-cv-live"></span></span>
@@ -1181,17 +1182,17 @@ table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.sha
         <p class="rule" id="p8-rule"></p>
         <div class="answer-bar" data-key="p8"></div>
         <a href="#" class="restore" id="p8-restore">Restore defaults</a>
-        <ul class="note-list caption">
-          <li><strong>Tuned value</strong> = highest cross-validated accuracy on the Part 7 folds (ties: higher cross-validated AUC, then more regularization).</li>
-          <li><strong>LPM:</strong> penalty added to the squared error. <strong>Logit:</strong> added to the cross-entropy. Inputs standardized; intercept not penalized.</li>
-          <li><strong>kNN:</strong> more neighbors = a smoother, more regularized model.</li></ul>
-        <p class="holdout-rule"><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores are shown for reporting and never pick the setting.</p>
+        <details class="method-notes"><summary>Method notes</summary><ul class="note-list caption">
+          <li><strong>Grids:</strong> λ takes 41 values (0, then 40 evenly spaced on a log scale); k takes the odd values 1 to 51, so the neighbors' vote never ties. Ties in cross-validated accuracy go to the higher cross-validated AUC, then to more regularization.</li>
+          <li><strong>Ridge</strong> penalizes squared coefficients and shrinks them; <strong>lasso</strong> penalizes absolute values and can set weak ones to exactly zero. LPM: penalty added to the squared error. Logit: added to the cross-entropy. Inputs standardized; intercept not penalized.</li>
+          <li><strong>kNN:</strong> more neighbors = a smoother, more regularized model.</li>
+          <li><strong>M3 Probit</strong> is not tuned; the summary table below explains why.</li>
+          <li><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores are reported, never used to pick.</li></ul></details>
       </div>
       <div class="figure">
         <p class="subhead">Error against the tuning value</p><div id="p8-err-fig" class="svgbox solo"></div><div id="p8-err-legend"></div>
         <div id="p8-scores"></div>
-        <div class="takeaway"><strong>What this shows</strong><p>Error here is the misclassification rate (1 − accuracy): blue (solid) in-sample, red (dashed) cross-validated, against λ or k. The vertical line marks the setting with the highest cross-validated accuracy, our best estimate of the lowest expected out-of-sample error.</p></div>
-        <p class="caption" id="p8-err-note"></p>
+        <div class="takeaway"><strong>What this shows</strong><p>The chart plots the misclassification rate (1 − accuracy, lower is better) against λ or k; the table shows accuracy (higher is better). The vertical line marks the setting with the highest cross-validated accuracy.</p></div>
         <div class="try-line" id="exp-p8a"><p><span class="tag do">Try this</span> Choose M4 k-nearest neighbors and move k from 15 to 49, then read holdout accuracy and AUC in the scores table under the chart. <button type="button" class="load" data-load="p8a">Show me</button></p><details class="see"><summary>Answer</summary><p>Cross-validation picks k = 49. Holdout accuracy rises from 70.76% to 71.67% and holdout AUC from 0.697 to 0.704, still below the logit's 0.722.</p></details></div>
         <div class="tabset">
       <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p8-t-roc" aria-controls="p8-t-roc" aria-selected="true">Holdout ROC at your setting</button><button type="button" class="tab" role="tab" data-pane="p8-path-wrap" aria-controls="p8-path-wrap" aria-selected="false">Coefficient paths</button></div>
