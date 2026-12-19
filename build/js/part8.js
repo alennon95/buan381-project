@@ -108,7 +108,7 @@ function renderP8Main() {
     { name: 'In-sample misclassification rate', color: COLORS.train, pts: xs.map(i => [i, 1 - T.ins[i]]), markers: false },
     { name: 'Cross-validated misclassification rate', color: COLORS.hold, pts: xs.map(i => [i, 1 - T.cv[i]]), markers: false, dash: '7 4' },
   ], { xDomain: [-0.5, T.grid.length - 0.5], xTicks: ticks, xFormat: xf, xLabel: T.kind === 'pen' ? 'λ (log scale after 0)' : 'Number of neighbors k',
-       yLabel: 'Misclassification rate (1 − accuracy)', yFormat: v => `${fmt(100 * v, 0)}%`, width: 460, height: 340, margin: { left: 56 },
+       yLabel: 'Misclassification rate (1 − accuracy)', yFormat: v => `${fmt(100 * v, 0)}%`, width: 400, height: 380, margin: { left: 56 },
        vlines: (shown('p8') ? [{ x: T.best, color: COLORS.ink }] : []).concat([{ x: k, color: '#7B8CA3' }]), ariaLabel: 'Misclassification rate against the tuning value' });
   document.getElementById('p8-err-legend').innerHTML = legendHTML([
     { label: 'In-sample', color: COLORS.train, shape: 'line' }, { label: 'Cross-validated', color: COLORS.hold, shape: 'line', dash: '7 4' },
@@ -120,13 +120,13 @@ function renderP8Main() {
   const pw = document.getElementById('p8-path-wrap'); pw.hidden = T.kind !== 'pen';
   if (T.kind === 'pen') {
     linePlot(document.getElementById('p8-path-fig'), T.names.map((nm, j) => ({ name: nm, color: COEF_COLORS[j % 6], pts: xs.map(i => [i, T.fits[i].bs[j]]), markers: false, dash: COEF_DASH[j % 7] })),
-      { xDomain: [-0.5, T.grid.length - 0.5], xTicks: ticks, xFormat: xf, xLabel: 'λ (log scale after 0)', yLabel: 'Standardized coefficient', width: 460, height: 340, margin: { left: 56 },
+      { xDomain: [-0.5, T.grid.length - 0.5], xTicks: ticks, xFormat: xf, xLabel: 'λ (log scale after 0)', yLabel: 'Standardized coefficient', width: 400, height: 380, margin: { left: 56 },
         vlines: (shown('p8') ? [{ x: T.best, color: COLORS.ink }] : []).concat([{ x: k, color: '#7B8CA3' }]), ariaLabel: 'Coefficient paths' });
     document.getElementById('p8-path-legend').innerHTML = legendHTML(T.names.map((nm, j) => ({ label: nm, color: COEF_COLORS[j % 6], shape: 'line', dash: COEF_DASH[j % 7] })));
   }
   /* holdout ROC at the current setting against the Part 7 model */
   const yho = CLS_FIT.yho, baseIdx = T.kind === 'pen' ? 0 : T.grid.indexOf(KNN_DEFAULT);
-  const f = chartFrame({ xDomain: [0, 1], yDomain: [0, 1], width: 440, height: 420, margin: { left: 56 }, xLabel: 'False positive rate', yLabel: 'True positive rate', ariaLabel: 'Holdout ROC at the current setting' });
+  const f = chartFrame({ xDomain: [0, 1], yDomain: [0, 1], width: 400, height: 380, margin: { left: 56 }, xLabel: 'False positive rate', yLabel: 'True positive rate', ariaLabel: 'Holdout ROC at the current setting' });
   const path = pts => pts.map((q, i) => `${i ? 'L' : 'M'}${f.X(q[0]).toFixed(1)},${f.Y(q[1]).toFixed(1)}`).join('');
   document.getElementById('p8-roc').innerHTML = f.open + f.axes + `<line x1="${f.X(0)}" y1="${f.Y(0)}" x2="${f.X(1)}" y2="${f.Y(1)}" stroke="#7B8CA3" stroke-dasharray="5 4"/>` +
     `<path d="${path(rocCurve(yho, T.pHo[baseIdx]))}" fill="none" stroke="${COLORS.ink}" stroke-width="2" stroke-dasharray="6 4"/>` +
@@ -149,7 +149,9 @@ function renderP8Main() {
       </tbody></table></div><p class="caption">Check: at λ = 0 the coefficients equal the Part 7 estimates (largest difference ${maxdiff.toExponential(1)}).</p>`;
   }
   document.getElementById('p8-coefs').innerHTML = html;
+  syncP8Coefs();
 }
+function syncP8Coefs() { const pw = document.getElementById('p8-path-wrap'); document.getElementById('p8-coefs').hidden = pw.hidden || !pw.classList.contains('active'); }
 
 function renderP8Summary() {
   if (!shown('p8')) { document.getElementById('p8-summary').innerHTML = '<p class="muted">The tuned value for every model, whether tuning helped, and the takeaway appear here after you press <strong>Show me the answer</strong> in the panel above.</p>'; return; }
@@ -187,6 +189,7 @@ function renderPart8() {
   document.querySelectorAll('input[name="p8-method"]').forEach(el => el.addEventListener('change', () => { if (el.checked && CLS_TUNE) { P8.method = el.value; syncP8(); renderP8Main(); } }));
   document.getElementById('p8-slider').addEventListener('input', e => { if (!CLS_TUNE) return; const T = curT8(), i = +e.target.value; P8.idx[P8.model] = T.kind === 'pen' ? i : T.grid[i]; P8.touched = true; renderP8Main(); });
   document.getElementById('p8-restore').addEventListener('click', e => { e.preventDefault(); if (!CLS_TUNE) return; Object.assign(P8, { model: P8_DEFAULTS.model, method: P8_DEFAULTS.method, idx: Object.assign({}, P8_DEFAULTS.idx) }); syncP8(); renderP8Main(); });
+  new MutationObserver(syncP8Coefs).observe(document.getElementById('p8-path-wrap'), { attributes: true, attributeFilter: ['class', 'hidden'] });
   document.addEventListener('cls-fit-changed', refitClsTuning);
   refitClsTuning();
 }

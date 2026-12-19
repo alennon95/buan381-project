@@ -550,6 +550,12 @@ table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.sha
 #p8-coefs { margin-top: 12px; } table.p8-score-table td:first-child { white-space: nowrap; }
 
 details.method-notes { font-size: 13px; } details.method-notes summary { cursor: pointer; color: var(--muted); }
+
+/* Part 8: error chart and holdout ROC / coefficient paths side by side, scores underneath */
+.p8-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.p8-duo-col { min-width: 0; } .p8-duo .svgbox svg { width: 100%; height: auto; max-width: none; }
+.p8-duo .tab-list { margin-top: 0; } .p8-duo .takeaway { font-size: 13px; }
+@media (max-width: 1000px) { .p8-duo { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -1190,10 +1196,11 @@ details.method-notes { font-size: 13px; } details.method-notes summary { cursor:
           <li><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores are reported, never used to pick.</li></ul></details>
       </div>
       <div class="figure">
+        <div class="p8-duo">
+          <div class="p8-duo-col">
         <p class="subhead">Error against the tuning value</p><div id="p8-err-fig" class="svgbox solo"></div><div id="p8-err-legend"></div>
-        <div id="p8-scores"></div>
-        <div class="takeaway"><strong>What this shows</strong><p>The chart plots the misclassification rate (1 − accuracy, lower is better) against λ or k; the table shows accuracy (higher is better). The vertical line marks the setting with the highest cross-validated accuracy.</p></div>
-        <div class="try-line" id="exp-p8a"><p><span class="tag do">Try this</span> Choose M4 k-nearest neighbors and move k from 15 to 49, then read holdout accuracy and AUC in the scores table under the chart. <button type="button" class="load" data-load="p8a">Show me</button></p><details class="see"><summary>Answer</summary><p>Cross-validation picks k = 49. Holdout accuracy rises from 70.76% to 71.67% and holdout AUC from 0.697 to 0.704, still below the logit's 0.722.</p></details></div>
+          </div>
+          <div class="p8-duo-col">
         <div class="tabset">
       <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p8-t-roc" aria-controls="p8-t-roc" aria-selected="true">Holdout ROC at your setting</button><button type="button" class="tab" role="tab" data-pane="p8-path-wrap" aria-controls="p8-path-wrap" aria-selected="false">Coefficient paths</button></div>
       <div class="tab-pane active" id="p8-t-roc" role="tabpanel">
@@ -1203,10 +1210,15 @@ details.method-notes { font-size: 13px; } details.method-notes summary { cursor:
 </div>
       <div class="tab-pane" id="p8-path-wrap" role="tabpanel">
         <div id="p8-path-fig" class="svgbox"></div><div id="p8-path-legend"></div>
-        <div id="p8-coefs"></div>
         <div class="takeaway"><strong>What this shows</strong><p>Each line is one standardized coefficient β as λ grows; the intercept is not penalized. Lasso sets weak inputs to exactly zero, while ridge only shrinks them.</p></div>
 </div>
     </div>
+          </div>
+        </div>
+        <div id="p8-scores"></div>
+        <div id="p8-coefs"></div>
+        <div class="takeaway"><strong>What this shows</strong><p>The chart plots the misclassification rate (1 − accuracy, lower is better) against λ or k; the table shows accuracy (higher is better). The vertical line marks the setting with the highest cross-validated accuracy.</p></div>
+        <div class="try-line" id="exp-p8a"><p><span class="tag do">Try this</span> Choose M4 k-nearest neighbors and move k from 15 to 49, then read holdout accuracy and AUC in the scores table under the chart. <button type="button" class="load" data-load="p8a">Show me</button></p><details class="see"><summary>Answer</summary><p>Cross-validation picks k = 49. Holdout accuracy rises from 70.76% to 71.67% and holdout AUC from 0.697 to 0.704, still below the logit's 0.722.</p></details></div>
       </div>
     </div>
   </div>
