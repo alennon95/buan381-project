@@ -29,7 +29,7 @@ data/
   clean/          county_health_clean.csv, dropout_clean.csv
   partitions/     the training/holdout rows and folds exported from the page (default settings)
   page_values.csv the page's 350 benchmark and tuning numbers at the default settings
-scripts/          clean_data.py (raw → cleaned data), replication.R and replication.py
+scripts/          clean_data.py (raw → cleaned data), replication.R, replication.py and seed_stress.py
 build/            the source the page is built from (python3 build/build_page.py writes index.html)
 ```
 
@@ -52,6 +52,8 @@ Each script prints the files it used, then its value, the page's value and the d
 At the default settings (seed 381, exact 70/30 split, K = 5 folds, spline with 3 knots, tree depth 4, kNN k = 15) both scripts match all 350 numbers, with no difference beyond three significant digits, and agree with each other.
 
 **Other settings.** The page's random number generator is its own, so a seed typed into R or Python does not reproduce the page's split. To check a different seed, split or K: change it on the page, download the two partition files (Parts 3 and 7) and the page's numbers (Part 9) into `data/partitions/` and `data/`, and rerun. The scripts read K from the fold column. Leave-one-out is not supported by the scripts.
+
+**Seed stress test.** `python scripts/seed_stress.py` (about 3 minutes; needs numpy and pandas) reruns the Part 3 and Part 7 benchmarks at seeds 1 to 300, using `replication.py`'s own port of the page's random number generator, partition and model fits, and reports how often each model wins. Pass a number to change how many seeds it runs (for example `python scripts/seed_stress.py 50`). Per-seed results go to `output/seed_stress.csv`.
 
 **Where the scripts look for files:** the repository layout first (`data/clean/`, `data/partitions/`, `data/`), then the script's own folder, then the folder you run it from. A flat folder holding the scripts and all the files works too.
 
