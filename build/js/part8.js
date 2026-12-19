@@ -137,9 +137,13 @@ function renderP8Main() {
   document.getElementById('p8-roc-legend').innerHTML = legendHTML([{ label: `Part 7 model (${T.kind === 'pen' ? 'λ = 0' : `k = ${KNN_DEFAULT}`}), AUC ${fmt(T.hoAuc[baseIdx], 3)}`, color: COLORS.ink, shape: 'line', dash: '6 4' },
     { label: `Your setting (${label8(T, k)}), AUC ${fmt(T.hoAuc[k], 3)}`, color: '#E69F00', shape: 'line' }]);
   const pct = v => `${fmt(100 * v, 2)}%`;
-  let html = `<table class="data"><thead><tr><th rowspan="2">Setting</th><th colspan="3">Accuracy (higher is better)</th><th colspan="3">AUC</th></tr><tr><th>In-sample</th><th>Cross-validated</th><th>Holdout</th><th>In-sample</th><th>Cross-validated</th><th>Holdout</th></tr></thead><tbody>
-    <tr><td>Your setting: ${label8(T, k)}</td><td class="num">${pct(T.ins[k])}</td><td class="num">${pct(T.cv[k])}</td><td class="num">${pct(T.ho[k])}</td><td class="num">${fmt(T.insAuc[k], 4)}</td><td class="num">${fmt(T.cvAuc[k], 4)}</td><td class="num">${fmt(T.hoAuc[k], 4)}</td></tr>
-    ${shown('p8') ? `<tr class="selected"><td>Tuned by CV: ${label8(T, T.best)}</td><td class="num">${pct(T.ins[T.best])}</td><td class="num${REVEAL.p8 ? ' look-here' : ''}">${pct(T.cv[T.best])}</td><td class="num">${pct(T.ho[T.best])}</td><td class="num">${fmt(T.insAuc[T.best], 4)}</td><td class="num">${fmt(T.cvAuc[T.best], 4)}</td><td class="num">${fmt(T.hoAuc[T.best], 4)}</td></tr>` : ''}</tbody></table>`;
+  const row = (cls, name, i, look) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}</td><td class="num">${pct(T.ins[i])}</td><td class="num${look ? ' look-here' : ''}">${pct(T.cv[i])}</td><td class="num">${pct(T.ho[i])}</td><td class="num">${fmt(T.insAuc[i], 4)}</td><td class="num">${fmt(T.cvAuc[i], 4)}</td><td class="num">${fmt(T.hoAuc[i], 4)}</td></tr>`;
+  document.getElementById('p8-scores').innerHTML = `<p class="subhead">Scores: Part 7 model vs. your setting</p><div class="table-wrap"><table class="data p8-score-table"><thead><tr><th rowspan="2">Setting</th><th colspan="3">Accuracy (higher is better)</th><th colspan="3">AUC (higher is better)</th></tr><tr><th>In-sample</th><th>Cross-validated</th><th>Holdout (report only)</th><th>In-sample</th><th>Cross-validated</th><th>Holdout (report only)</th></tr></thead><tbody>
+    ${row('muted-row', `Part 7 model: ${label8(T, baseIdx)}`, baseIdx)}
+    ${row('yours', `<strong>Your setting: ${label8(T, k)}</strong>`, k)}
+    ${shown('p8') ? row('selected', `Tuned by CV: ${label8(T, T.best)}`, T.best, REVEAL.p8) : ''}</tbody></table></div>
+    <p class="caption">Pick the setting by the <strong>cross-validated</strong> columns. Holdout is shown so you can see whether the change carried over to new students; it never chooses.</p>`;
+  let html = '';
   if (T.kind === 'pen') {
     const part7 = CLS_FIT.res[P8.model].model.beta, f0 = T.fits[0].orig, maxdiff = Math.max(...f0.map((v, j) => Math.abs(v - part7[j])));
     html += `<div class="table-wrap"><table class="data"><thead><tr><th>Term</th><th>Standardized (penalized)</th><th>Original scale</th><th>Part 7 (λ = 0)</th></tr></thead><tbody>
@@ -147,7 +151,7 @@ function renderP8Main() {
       ${T.names.map((nm, j) => `<tr><td>${nm}</td><td class="num">${Math.abs(T.fits[k].bs[j]) < 1e-12 ? '<strong>0 (removed)</strong>' : fmt(T.fits[k].bs[j], 4)}</td><td class="num">${fmt(T.fits[k].orig[j + 1], 5)}</td><td class="num">${fmt(part7[j + 1], 5)}</td></tr>`).join('')}
       </tbody></table></div><p class="caption">Check: at λ = 0 the coefficients equal the Part 7 estimates (largest difference ${maxdiff.toExponential(1)}).</p>`;
   }
-  document.getElementById('p8-now').innerHTML = html;
+  document.getElementById('p8-coefs').innerHTML = html;
 }
 
 function renderP8Summary() {

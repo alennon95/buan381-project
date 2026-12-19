@@ -545,6 +545,9 @@ table.cm-fixed { table-layout: fixed; width: 100%; }
 .reg-key { display: grid; grid-template-columns: max-content 220px; justify-content: start; column-gap: 10px; row-gap: 2px; } .reg-key-ticks { grid-column: 2; margin: 0; }
 
 table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.shaded td { font-weight: 600; }
+
+#p8-scores { margin-top: 14px; } table.p8-score-table tr.muted-row td { color: var(--muted); } table.p8-score-table tr.yours td { background: rgba(230,159,0,.10); }
+#p8-coefs { margin-top: 12px; } table.p8-score-table td:first-child { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1182,13 +1185,14 @@ table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.sha
           <li><strong>Tuned value</strong> = highest cross-validated accuracy on the Part 7 folds (ties: higher cross-validated AUC, then more regularization).</li>
           <li><strong>LPM:</strong> penalty added to the squared error. <strong>Logit:</strong> added to the cross-entropy. Inputs standardized; intercept not penalized.</li>
           <li><strong>kNN:</strong> more neighbors = a smoother, more regularized model.</li></ul>
-        <p class="holdout-rule"><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores appear only in the summary table below and the “report only” readout.</p>
+        <p class="holdout-rule"><strong>Holdout rule:</strong> tuning uses the training folds only; holdout scores are shown for reporting and never pick the setting.</p>
       </div>
       <div class="figure">
         <p class="subhead">Error against the tuning value</p><div id="p8-err-fig" class="svgbox solo"></div><div id="p8-err-legend"></div>
+        <div id="p8-scores"></div>
         <div class="takeaway"><strong>What this shows</strong><p>Error here is the misclassification rate (1 − accuracy): blue (solid) in-sample, red (dashed) cross-validated, against λ or k. The vertical line marks the setting with the highest cross-validated accuracy, our best estimate of the lowest expected out-of-sample error.</p></div>
         <p class="caption" id="p8-err-note"></p>
-        <div class="try-line" id="exp-p8a"><p><span class="tag do">Try this</span> Choose M4 k-nearest neighbors and move k from 15 to 49, then read holdout accuracy and AUC in the table below. <button type="button" class="load" data-load="p8a">Show me</button></p><details class="see"><summary>Answer</summary><p>Cross-validation picks k = 49. Holdout accuracy rises from 70.76% to 71.67% and holdout AUC from 0.697 to 0.704, still below the logit's 0.722.</p></details></div>
+        <div class="try-line" id="exp-p8a"><p><span class="tag do">Try this</span> Choose M4 k-nearest neighbors and move k from 15 to 49, then read holdout accuracy and AUC in the scores table under the chart. <button type="button" class="load" data-load="p8a">Show me</button></p><details class="see"><summary>Answer</summary><p>Cross-validation picks k = 49. Holdout accuracy rises from 70.76% to 71.67% and holdout AUC from 0.697 to 0.704, still below the logit's 0.722.</p></details></div>
         <div class="tabset">
       <div class="tab-list" role="tablist"><button type="button" class="tab" role="tab" data-pane="p8-t-roc" aria-controls="p8-t-roc" aria-selected="true">Holdout ROC at your setting</button><button type="button" class="tab" role="tab" data-pane="p8-path-wrap" aria-controls="p8-path-wrap" aria-selected="false">Coefficient paths</button></div>
       <div class="tab-pane active" id="p8-t-roc" role="tabpanel">
@@ -1198,10 +1202,10 @@ table.reg-scores { margin-top: 10px; max-width: 520px; } table.reg-scores tr.sha
 </div>
       <div class="tab-pane" id="p8-path-wrap" role="tabpanel">
         <div id="p8-path-fig" class="svgbox"></div><div id="p8-path-legend"></div>
+        <div id="p8-coefs"></div>
         <div class="takeaway"><strong>What this shows</strong><p>Each line is one standardized coefficient β as λ grows; the intercept is not penalized. Lasso sets weak inputs to exactly zero, while ridge only shrinks them.</p></div>
 </div>
     </div>
-        <div id="p8-now" class="stats"></div>
       </div>
     </div>
   </div>
